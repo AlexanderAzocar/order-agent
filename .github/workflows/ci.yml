@@ -29,7 +29,7 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://orders:orders@localhost:5434/api
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
       - run: make database
       - run: make check-api
@@ -40,7 +40,7 @@ jobs:
   web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
       - uses: ./.github/actions/setup-web
       # Fails when the API changed and nobody ran `make types`.
@@ -52,7 +52,7 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
       - uses: ./.github/actions/setup-web
       - run: pnpm exec playwright install --with-deps chromium
@@ -62,7 +62,7 @@ jobs:
   images:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: docker build -t order-agent-api apps/api
       - run: docker build -t order-agent-web apps/web
       - run: make database

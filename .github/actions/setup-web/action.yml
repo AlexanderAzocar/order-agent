@@ -4,11 +4,11 @@ description: Install pnpm, Node and the dependencies of apps/web.
 runs:
   using: composite
   steps:
-    - uses: pnpm/action-setup@v5
+    - uses: pnpm/action-setup@v6
       with:
         package_json_file: apps/web/package.json
 
-    - uses: actions/setup-node@v6
+    - uses: actions/setup-node@v7
       with:
         node-version-file: apps/web/.nvmrc
         cache: pnpm
