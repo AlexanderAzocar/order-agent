@@ -57,8 +57,8 @@ The project is built with coding agents, and the skills they use ship with it.
 Claude Code and Codex read the same files: they live in
 [`.agents/skills`](.agents/skills), and `.claude/skills` is a link to that folder.
 
-Five were written for this project, for commits, reviews, pull requests, failing
-checks and security: see [CONTRIBUTING.md](CONTRIBUTING.md#working-with-an-agent).
+Six were written for this project, for delegating, commits, reviews, pull requests,
+failing checks and security: see [CONTRIBUTING.md](CONTRIBUTING.md#working-with-an-agent).
 The rest come from others:
 
 | Skill                                                                        | What it is for here                                      |

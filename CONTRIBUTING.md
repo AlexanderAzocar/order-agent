@@ -54,6 +54,7 @@ These skills follow the rules above in both:
 
 | Skill            | What it does                                         |
 | ---------------- | ---------------------------------------------------- |
+| `delegate-task`  | Writes a spec and hands it to an agent in a worktree |
 | `commit-changes` | Splits the work into commits and writes the messages |
 | `review-changes` | Reviews the branch before anyone else has to         |
 | `open-pr`        | Pushes the branch and opens the pull request         |
