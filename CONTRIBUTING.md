@@ -1,0 +1,55 @@
+# Contributing
+
+Set the project up with [`make setup`](README.md#run-it) first.
+
+## Workflow
+
+1. Branch from `main`: `feat/order-review`, `fix/login-redirect`.
+2. Make one change, with a test that fails without it.
+3. Run `make check`. If you touched sign-in or a whole journey, also `make e2e`.
+4. Open a pull request. CI runs the same checks.
+
+Some changes need a second step, and CI fails without it:
+
+| You changed                  | Then                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| A route or schema in the API | `make types`, and commit `apps/web/src/lib/api-schema.ts`                                         |
+| A model in `models.py`       | `uv run alembic revision --autogenerate -m "what changed"` in `apps/api`, then read the migration |
+
+## Commits and pull requests
+
+Commits and pull request titles follow
+[Conventional Commits](https://www.conventionalcommits.org):
+
+```
+feat(web): show why a product was matched
+fix(api): keep the session when the password is wrong
+```
+
+- Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`.
+- Scope: `web`, `api`, or none when it is neither or both.
+- The subject is an order in lower case, without a full stop, in 72 characters or fewer.
+- The body says why, when the diff does not.
+
+## Worktrees
+
+A new worktree has no `.env` and no dependencies: run `make setup` in it. Every
+worktree shares the same Postgres, test databases and ports, so only one at a time can
+run `make dev`, `make test`, `make check` or `make e2e`.
+
+## Never commit
+
+- Secrets or `.env` files. `.env.example` only has local values.
+- Real orders, customers or phone numbers, not even in a test. Invent them.
+
+## Working with an agent
+
+These skills follow the rules above in Claude Code and Codex:
+
+| Skill            | What it does                                         |
+| ---------------- | ---------------------------------------------------- |
+| `commit-changes` | Splits the work into commits and writes the messages |
+| `review-changes` | Reviews the branch before anyone else has to         |
+| `open-pr`        | Pushes the branch and opens the pull request         |
+| `repair-build`   | Finds why a check fails and fixes the cause          |
+| `audit-security` | Looks for vulnerable dependencies and leaked secrets |
