@@ -2,30 +2,25 @@
 
 import asyncio
 
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from order_agent.db import get_engine
-from order_agent.models import Role, User
-from order_agent.security import hash_password
+from order_agent.application.users import create_user
+from order_agent.domain.users import Role
+from order_agent.wiring import close_connections, open_storage
 
 EMAIL = "demo@example.com"
 PASSWORD = "order-agent-demo"  # noqa: S105  # published in the README
 
 
 async def main() -> None:
-    async with AsyncSession(get_engine()) as session:
-        if await session.scalar(select(User).where(User.email == EMAIL)) is None:
-            session.add(
-                User(
-                    email=EMAIL,
-                    name="Demo Admin",
-                    role=Role.ADMIN,
-                    password_hash=await hash_password(PASSWORD),
-                )
+    async with open_storage() as storage:
+        if await storage.users.find_by_email(EMAIL) is None:
+            await create_user(
+                storage,
+                email=EMAIL,
+                name="Demo Admin",
+                password=PASSWORD,
+                role=Role.ADMIN,
             )
-            await session.commit()
-    await get_engine().dispose()
+    await close_connections()
     print(f"Sign in with {EMAIL} / {PASSWORD}")
 
 

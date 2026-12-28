@@ -14,7 +14,7 @@ Some changes need a second step, and `make check` fails without it:
 | You changed                  | Then                                                                                              |
 | ---------------------------- | ------------------------------------------------------------------------------------------------- |
 | A route or schema in the API | `make types`, and commit `apps/web/src/lib/api-schema.ts`                                         |
-| A model in `models.py`       | `uv run alembic revision --autogenerate -m "what changed"` in `apps/api`, then read the migration |
+| A table in `tables.py`       | `uv run alembic revision --autogenerate -m "what changed"` in `apps/api`, then read the migration |
 
 ## Commits and pull requests
 

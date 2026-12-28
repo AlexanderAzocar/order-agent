@@ -1,22 +1,37 @@
 # API
 
-Every rule lives here: users and permissions today, orders and the agent next.
+Every rule lives here: users and permissions today, orders and the agent next. It is a
+hexagonal architecture: the rules are in the middle and do not know what is outside.
 
-- **Routes are thin.** `users.py` receives the request and `user_service.py` decides.
-  A service raises an error from `errors.py`, never an `HTTPException`.
-- **Other systems stay behind a port.** The ERP and the AI model will change from one
-  distributor to another. For each one:
-  - The port is a `Protocol` in our words: "find products", "register this order". No
-    Odoo field or provider type appears in it.
-  - Each system is an adapter that implements the port and turns its failures into our
-    errors.
-  - Services receive the port. They never import an adapter, Odoo or a provider's SDK.
-  - A setting picks the adapter, in a single place.
+```
+src/order_agent/
+  domain/             The rules. Plain Python: users, roles, errors
+  application/        What can be done: sign in, create a user
+    ports.py          What it needs from outside, in our own words
+  adapters/
+    http/             What comes in: routes/, their schemas, who is signed in
+    postgres/         What goes out: tables.py and storage.py, which implements the port
+  wiring.py           Picks the adapter for each port
+  main.py             Starts the API and joins the routes
+```
+
+- **Imports only point inwards:** `adapters` → `application` → `domain`. FastAPI and
+  SQLAlchemy stay in `adapters`. `tests/test_architecture.py` fails otherwise.
+- **Follow one request to see it all:** `http/routes/users.py` → `application/users.py` →
+  `domain/users.py`, and `postgres/storage.py` keeps the result.
+- **A route only translates.** A rule about one thing goes in its `domain` class. The steps
+  and the `commit` go in `application`.
+- **Rules raise an error from `domain/errors.py`**, never an `HTTPException`.
+  `http/errors.py` gives each one its status.
+- **The ERP and the AI model are the next adapters**, because they change from one
+  distributor to another. The port says "find products" or "register this order": no Odoo
+  field or provider type. The adapter turns its failures into our errors, and a setting
+  picks it in `wiring.py`.
 - **Build the local ERP adapter first.** It keeps products and orders in our own
   Postgres, so the project runs without an ERP. Every ERP adapter must pass the same
   tests as the local one.
-- **Do not add a port for anything else** until there is a second system to plug in.
-  Postgres has none: services use SQLAlchemy directly.
+- **A port is for a system outside.** A library that only calculates, like the password
+  hasher, is used directly. Do not create folders or ports before something uses them.
 - **After changing a route or schema**, run `make types` from the root. After changing
-  `models.py`, create a migration and read it.
+  `tables.py`, create a migration and read it.
 - `make check` must pass. The tests use a real Postgres, never a mocked session.

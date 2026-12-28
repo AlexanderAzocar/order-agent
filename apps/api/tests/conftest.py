@@ -19,10 +19,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, delete
 from sqlalchemy.orm import Session
 
+from order_agent.adapters.postgres.database import get_engine
+from order_agent.adapters.postgres.tables import UserRow
 from order_agent.config import get_settings
-from order_agent.db import get_engine
 from order_agent.main import app
-from order_agent.models import User
 from tests.helpers import ALEMBIC
 
 
@@ -38,7 +38,7 @@ def engine() -> Iterator[Engine]:
 def db(engine: Engine) -> Iterator[Session]:
     """A clean database, and a session to prepare or inspect it."""
     with Session(engine) as session:
-        session.execute(delete(User))
+        session.execute(delete(UserRow))
         session.commit()
         yield session
 

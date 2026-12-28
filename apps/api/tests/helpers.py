@@ -1,12 +1,14 @@
 import asyncio
 from pathlib import Path
+from uuid import uuid7
 
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from order_agent.models import Role, User
-from order_agent.security import hash_password
+from order_agent.adapters.postgres.tables import UserRow
+from order_agent.application.security import hash_password
+from order_agent.domain.users import Role
 
 PASSWORD = "a-long-enough-password"
 ALEMBIC = Config(Path(__file__).parents[1] / "alembic.ini")
@@ -14,8 +16,9 @@ ALEMBIC = Config(Path(__file__).parents[1] / "alembic.ini")
 
 def add_user(
     db: Session, email: str, role: Role = Role.REVIEWER, *, is_active: bool = True
-) -> User:
-    user = User(
+) -> UserRow:
+    user = UserRow(
+        id=uuid7(),
         email=email,
         name=email.split("@")[0].title(),
         role=role,

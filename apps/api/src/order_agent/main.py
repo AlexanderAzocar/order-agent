@@ -1,30 +1,24 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI
 
-from order_agent.auth import router as auth_router
+from order_agent.adapters.http.errors import domain_error
+from order_agent.adapters.http.routes import auth, health, users
 from order_agent.config import get_settings
-from order_agent.db import get_engine
-from order_agent.errors import ServiceError
-from order_agent.health import router as health_router
-from order_agent.users import router as users_router
+from order_agent.domain.errors import DomainError
+from order_agent.wiring import close_connections
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     get_settings()  # A missing variable stops the boot, not the first request.
     yield
-    await get_engine().dispose()
+    await close_connections()
 
 
 app = FastAPI(title="Order Agent API", version="0.1.0", lifespan=lifespan)
-app.include_router(health_router)
-app.include_router(auth_router)
-app.include_router(users_router)
-
-
-@app.exception_handler(ServiceError)
-async def service_error(_: Request, error: ServiceError) -> JSONResponse:
-    return JSONResponse({"detail": str(error)}, error.status_code)
+app.include_router(health.router)
+app.include_router(auth.router)
+app.include_router(users.router)
+app.exception_handler(DomainError)(domain_error)

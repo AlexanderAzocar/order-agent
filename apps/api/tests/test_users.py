@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from order_agent.models import Role
+from order_agent.domain.users import Role
 from tests.helpers import PASSWORD, add_user, sign_in
 
 NEW_USER = {

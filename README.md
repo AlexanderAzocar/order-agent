@@ -21,10 +21,11 @@ flowchart LR
 The browser only talks to the web, which forwards `/api/*` to FastAPI. The web's
 TypeScript types are generated from the API, so the two cannot drift apart.
 
-Each ERP will be an adapter behind the same contract, so changing systems means
-writing an adapter, not touching the order rules. The first two will be Odoo and a
+The API is hexagonal: the rules sit in the middle and know nothing about FastAPI or
+Postgres. Each ERP will be an adapter behind the same contract, so changing systems
+means writing an adapter, not touching the order rules. The first two will be Odoo and a
 local one, which keeps the orders in this project's own database so anyone can try it
-without an ERP. The rules for this are in [`apps/api/AGENTS.md`](apps/api/AGENTS.md).
+without an ERP. The folders and their rules are in [`apps/api/AGENTS.md`](apps/api/AGENTS.md).
 
 ## Run it
 

@@ -4,7 +4,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
-from order_agent.models import Role
+from order_agent.domain.users import Role
+
+
+class Credentials(BaseModel):
+    email: EmailStr
+    password: str = Field(max_length=128)
 
 
 class UserOut(BaseModel):

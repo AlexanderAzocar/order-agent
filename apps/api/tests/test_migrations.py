@@ -1,8 +1,8 @@
 import pytest
 from alembic import command
 
+from order_agent.adapters.postgres.database import get_engine
 from order_agent.config import get_settings
-from order_agent.db import get_engine
 from tests.helpers import ALEMBIC
 
 

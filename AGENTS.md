@@ -13,7 +13,7 @@ sales orders in the distributor's ERP, and a person approves each one first.
 1. **Take the second step.** `make check` fails without it:
    - A route or schema in the API: run `make types` from the root and keep the new
      `apps/web/src/lib/api-schema.ts`.
-   - A model in `models.py`: in `apps/api`, run
+   - A table in `tables.py`: in `apps/api`, run
      `uv run alembic revision --autogenerate -m "what changed"` and read the migration.
 2. **Add a test** that fails without the change.
 3. **Run `make check`** from the root. If you touched sign-in or a whole journey, also
