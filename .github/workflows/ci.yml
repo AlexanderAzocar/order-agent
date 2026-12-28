@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql+psycopg://pedidos:pedidos@localhost:5434/api
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: make database
+      - run: make check-api
+      # Fails when a model changed without its migration.
+      - run: uv run alembic upgrade head && uv run alembic check
+        working-directory: apps/api
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: ./.github/actions/setup-web
+      # Fails when the API changed and nobody ran `make types`.
+      - run: make types && git diff --exit-code apps/web/src/lib/api-schema.ts
+      - run: pnpm audit --prod --audit-level=high
+        working-directory: apps/web
+      - run: make check-web
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: ./.github/actions/setup-web
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: make e2e
+
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker build -t order-agent-api apps/api
+      - run: docker build -t order-agent-web apps/web
+      - run: make database
+      - name: Boot both and reach the API through the web
+        run: |
+          docker run -d --name api --network host \
+            --env-file apps/api/.env.example order-agent-api
+          docker run -d --name web --network host order-agent-web
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 \
+            --retry-all-errors http://localhost:3000/api/health
+      - if: failure()
+        run: docker logs api; docker logs web
