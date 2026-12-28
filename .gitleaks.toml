@@ -4,3 +4,7 @@ useDefault = true
 [[allowlists]]
 description = "Sample code in a third-party guide, not a key"
 paths = ['''^\.agents/skills/modern-web-guidance/guides/security/client-side-encryption\.md$''']
+
+[[allowlists]]
+description = "Invented secret, to test that a forged webhook is refused"
+regexes = ['''^whsec_Zm9yZ2Vk$''']
