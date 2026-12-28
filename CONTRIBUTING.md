@@ -44,7 +44,10 @@ run `make dev`, `make test`, `make check` or `make e2e`.
 
 ## Working with an agent
 
-These skills follow the rules above in Claude Code and Codex:
+Claude Code (2.1.277 or later) and Codex read the `AGENTS.md` files. Do not add a
+`CLAUDE.md`: Claude Code would read it instead of them.
+
+These skills follow the rules above in both:
 
 | Skill            | What it does                                         |
 | ---------------- | ---------------------------------------------------- |
