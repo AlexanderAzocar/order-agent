@@ -70,3 +70,7 @@ it on with `/impeccable hooks on`.
 Those belong to their authors, and their licenses are in
 [`.agents/licenses`](.agents/licenses). Only `playwright-cli` was changed, to run the
 Playwright version pinned in this repository.
+
+## License
+
+[MIT](LICENSE), except the third-party skills, which keep their own.
