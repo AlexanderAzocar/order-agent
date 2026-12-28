@@ -1,0 +1,32 @@
+---
+name: audit-security
+description: Check this repository for vulnerable dependencies and leaked secrets, and fix what has a fix. Use when a security check or Dependabot complains, before publishing, or when the user asks for a security check here.
+---
+
+# Audit security
+
+1. **Look.** From the root:
+
+   ```bash
+   (cd apps/web && pnpm audit --prod --audit-level=high)   # the one CI requires
+   (cd apps/web && pnpm audit)                             # also development tools
+   (cd apps/api && uv audit --locked)
+   gitleaks dir . --redact && gitleaks git . --redact      # if it is installed
+   ```
+
+   The match in `modern-web-guidance` is sample code from its documentation.
+
+2. **Decide if it matters here.** Say which package brings it, whether it runs in
+   production, and whether our code reaches the vulnerable part.
+3. **Fix with the smallest step that works:**
+   1. Update the package that brings it: `pnpm update <package>`, or
+      `uv lock --upgrade-package <package>` and `uv sync`.
+   2. If its owner has not updated yet, add an entry to `pnpm.overrides` in
+      `apps/web/package.json`, and say when it can go.
+   3. A new major version: read its changelog and ask first.
+4. **A leaked secret is already lost.** Ask the user to revoke it now. Deleting the
+   line does not help, because git keeps it. Never print the value.
+5. **Run the audit again, then `make check`.**
+
+Report what was fixed, and what is left with its reason. Never silence an advisory to
+make the check pass, and never run `pnpm audit --fix` without reading what it changes.
