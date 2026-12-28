@@ -3,14 +3,15 @@ import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { AppHeader } from '@/features/shell/app-header'
 import { AppSidebar } from '@/features/shell/app-sidebar'
-import { getUser } from '@/lib/session.functions'
+import { getSession } from '@/lib/session.functions'
 
 /** Every screen under `_app/` needs a session; the check lives only here. */
 export const Route = createFileRoute('/_app')({
   beforeLoad: async () => {
-    const user = await getUser()
-    if (!user) throw redirect({ to: '/login' })
-    return { user }
+    const session = await getSession()
+    if (session.status === 'signed-out') throw redirect({ to: '/login' })
+    if (session.status === 'no-access') throw redirect({ to: '/no-access' })
+    return { user: session.user }
   },
   component: AppLayout,
 })

@@ -35,14 +35,14 @@ fix(api): keep the session when the password is wrong
 
 Run `make setup` in a new worktree. It installs the dependencies and gives it its own
 Postgres and ports, so several can run `make dev`, `make check` or `make e2e` at once.
-Its `.env` says which ones.
+Its `.env` says which ones. It shares the Clerk application of the main checkout.
 
 Before removing a worktree, run `docker compose down --volumes` in it to delete its
 database. Never run that in the main checkout: it deletes the one you work with.
 
 ## Never commit
 
-- Secrets or `.env` files. `.env.example` only has local values.
+- Secrets or `.env` files. `.env.example` has no keys.
 - Real orders, customers or phone numbers, not even in a test. Invent them.
 
 ## Working with an agent

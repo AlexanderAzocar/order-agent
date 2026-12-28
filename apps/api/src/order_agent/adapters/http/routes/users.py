@@ -2,8 +2,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, status
 
-from order_agent.adapters.http.dependencies import CurrentAdmin, StorageDep
-from order_agent.adapters.http.schemas import UserCreate, UserOut, UserUpdate
+from order_agent.adapters.http.dependencies import (
+    CurrentAdmin,
+    IdentitiesDep,
+    StorageDep,
+)
+from order_agent.adapters.http.schemas import UserInvite, UserOut, UserUpdate
 from order_agent.application import users
 from order_agent.domain.users import User
 
@@ -18,13 +22,11 @@ async def list_users(_: CurrentAdmin, storage: StorageDep) -> list[User]:
 
 
 @router.post("", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-async def create_user(data: UserCreate, _: CurrentAdmin, storage: StorageDep) -> User:
-    return await users.create_user(
-        storage,
-        email=data.email,
-        name=data.name,
-        password=data.password,
-        role=data.role,
+async def invite_user(
+    data: UserInvite, _: CurrentAdmin, storage: StorageDep, identities: IdentitiesDep
+) -> User:
+    return await users.invite_user(
+        storage, identities, email=data.email, name=data.name, role=data.role
     )
 
 

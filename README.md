@@ -5,7 +5,7 @@ abbreviations, half-named products. This project turns those messages into sales
 orders in the distributor's ERP, and a person approves each one before it is
 registered.
 
-> **Status: foundations.** Sign-in, users and roles work. The agent and the ERP
+> **Status: foundations.** Sign-in, invitations and roles work. The agent and the ERP
 > adapters are not built yet.
 
 | App                    | Stack                                     | Role                                                  |
@@ -16,10 +16,16 @@ registered.
 ```mermaid
 flowchart LR
   Browser -->|/api/*| Web[Web server] --> API[FastAPI] --> Postgres
+  Browser -->|sign-in| Clerk
+  API -->|invitations| Clerk
 ```
 
 The browser only talks to the web, which forwards `/api/*` to FastAPI. The web's
 TypeScript types are generated from the API, so the two cannot drift apart.
+
+[Clerk](https://clerk.com) knows who a person is: passwords, recovery and second factor.
+What they may do is in our own Postgres, read on every request. So an account alone opens
+nothing, and removing someone's access works at once.
 
 The API is hexagonal: the rules sit in the middle and know nothing about FastAPI or
 Postgres. Each ERP will be an adapter behind the same contract, so changing systems
@@ -29,15 +35,20 @@ without an ERP. The folders and their rules are in [`apps/api/AGENTS.md`](apps/a
 
 ## Run it
 
-Needs Docker, [uv](https://docs.astral.sh/uv/), Node 22 and pnpm 10.
+Needs Docker, [uv](https://docs.astral.sh/uv/), Node 22, pnpm 10 and a free
+[Clerk](https://dashboard.clerk.com) application with email and password.
 
 ```bash
-make setup   # first time only
+make setup   # the first time it stops to ask for the Clerk keys
 make dev     # web on http://localhost:3000, API on http://localhost:8000/docs
 ```
 
-Sign in with `demo@example.com` / `order-agent-demo`, a user that only exists in
-the local seed.
+`make setup` creates `apps/api/.env` and `apps/web/.env`. Write there the development
+keys, from the **API keys** page of your Clerk application, and run it again.
+
+Sign in with `demo+clerk_test@example.com` / `order-agent-demo`. The setup creates that
+user in your own Clerk application, and refuses to do it with production keys. If Clerk
+asks for a code, it is `424242`.
 
 | Command      | What it does                                               |
 | ------------ | ---------------------------------------------------------- |
@@ -51,6 +62,18 @@ the local seed.
 The web is checked with [Bun](https://bun.com) and the API with
 [Ruff](https://docs.astral.sh/ruff/), mypy and pytest. The setup installs them all.
 Bun only runs those checks: the web itself runs on Node.
+
+### When someone changes their account
+
+Clerk tells the API when a person changes their email or deletes their account. It is
+needed on a real site, and optional on your computer:
+
+1. In Clerk, under **Webhooks**, add an endpoint to `https://<your site>/api/webhooks/accounts`
+   with the events `user.updated` and `user.deleted`.
+2. Write its signing secret in `CLERK_WEBHOOK_SIGNING_SECRET`, for the API.
+
+To try it locally, `npx clerk@latest webhooks listen --forward-to
+http://localhost:3000/api/webhooks/accounts` gives you an address to use in step 1.
 
 ## Agent skills
 

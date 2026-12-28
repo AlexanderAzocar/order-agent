@@ -6,11 +6,12 @@ hexagonal architecture: the rules are in the middle and do not know what is outs
 ```
 src/order_agent/
   domain/             The rules. Plain Python: users, roles, errors
-  application/        What can be done: sign in, create a user
+  application/        What can be done: check who is signed in, invite a user
     ports.py          What it needs from outside, in our own words
   adapters/
     http/             What comes in: routes/, their schemas, who is signed in
     postgres/         What goes out: tables.py and storage.py, which implements the port
+    clerk/            Who a person is: their session, invitations and account changes
   wiring.py           Picks the adapter for each port
   main.py             Starts the API and joins the routes
 ```
@@ -23,6 +24,9 @@ src/order_agent/
   and the `commit` go in `application`.
 - **Rules raise an error from `domain/errors.py`**, never an `HTTPException`.
   `http/errors.py` gives each one its status.
+- **Clerk says who someone is; `User` says what they may do.** Roles and access never go in
+  Clerk. A person is linked to their `User` once, by verified email, the first time.
+  Later changes to their account arrive at `http/routes/webhooks.py`.
 - **The ERP and the AI model are the next adapters**, because they change from one
   distributor to another. The port says "find products" or "register this order": no Odoo
   field or provider type. The adapter turns its failures into our errors, and a setting
@@ -30,8 +34,8 @@ src/order_agent/
 - **Build the local ERP adapter first.** It keeps products and orders in our own
   Postgres, so the project runs without an ERP. Every ERP adapter must pass the same
   tests as the local one.
-- **A port is for a system outside.** A library that only calculates, like the password
-  hasher, is used directly. Do not create folders or ports before something uses them.
+- **A port is for a system outside.** A library that only calculates is used directly. Do not create folders or ports before something uses them.
 - **After changing a route or schema**, run `make types` from the root. After changing
   `tables.py`, create a migration and read it.
 - `make check` must pass. The tests use a real Postgres, never a mocked session.
+  They never call Clerk: `tests/clerk.py` signs the tokens and answers for it.

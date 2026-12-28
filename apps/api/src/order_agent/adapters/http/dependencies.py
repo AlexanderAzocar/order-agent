@@ -3,16 +3,13 @@
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import Cookie, Depends, HTTPException, status
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from order_agent.application import auth
-from order_agent.application.ports import Storage
+from order_agent.application.ports import Identities, Storage
 from order_agent.domain.users import Role, User
-from order_agent.wiring import open_storage
-
-COOKIE = "session"
-
-SessionToken = Annotated[str | None, Cookie(alias=COOKIE)]
+from order_agent.wiring import get_identities, open_storage
 
 
 async def get_storage() -> AsyncIterator[Storage]:
@@ -21,13 +18,19 @@ async def get_storage() -> AsyncIterator[Storage]:
 
 
 StorageDep = Annotated[Storage, Depends(get_storage)]
+IdentitiesDep = Annotated[Identities, Depends(get_identities)]
+
+# Without `auto_error`, a missing token gives the same answer as an invalid one.
+BearerToken = Annotated[
+    HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))
+]
 
 
-async def current_user(storage: StorageDep, token: SessionToken = None) -> User:
-    user = await auth.find_user(storage, token) if token else None
-    if user is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not signed in")
-    return user
+async def current_user(
+    storage: StorageDep, identities: IdentitiesDep, bearer: BearerToken
+) -> User:
+    token = bearer.credentials if bearer else None
+    return await auth.authenticate(storage, identities, token)
 
 
 CurrentUser = Annotated[User, Depends(current_user)]

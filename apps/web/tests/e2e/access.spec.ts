@@ -1,27 +1,34 @@
+import { clerk, setupClerkTestingToken } from '@clerk/testing/playwright'
 import { expect, test } from '@playwright/test'
+
+import { deleteAccount, findInvitationLink } from './clerk'
 
 import type { Page } from '@playwright/test'
 
-const ADMIN = { email: 'demo@example.com', password: 'order-agent-demo' }
+// The seed creates it.
+const ADMIN = {
+  email: 'demo+clerk_test@example.com',
+  password: 'order-agent-demo',
+}
 
-async function signIn(
-  page: Page,
-  { email, password }: { email: string; password: string },
-) {
+/** Without the form, which the first test already covers. */
+async function signIn(page: Page, emailAddress: string) {
   await page.goto('/login')
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await clerk.signIn({ page, emailAddress })
+  await page.goto('/')
+  // Clerk starts after React, so from here on the page answers to clicks.
+  await clerk.loaded({ page })
 }
 
 test('a visitor signs in and out', async ({ page }) => {
+  await setupClerkTestingToken({ page })
   await page.goto('/users')
   await expect(page).toHaveURL('/login')
 
-  await signIn(page, { ...ADMIN, password: 'not-the-password' })
-  await expect(page.getByText('Wrong email or password')).toBeVisible()
-
-  await signIn(page, ADMIN)
+  await page.getByLabel('Email address').fill(ADMIN.email)
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await page.getByLabel('Password', { exact: true }).fill(ADMIN.password)
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await expect(
     page.getByRole('heading', { name: 'Hello, Demo Admin' }),
   ).toBeVisible()
@@ -33,36 +40,50 @@ test('a visitor signs in and out', async ({ page }) => {
   await expect(page).toHaveURL('/login')
 })
 
-test('an admin adds a reviewer and later removes their access', async ({
+test('an admin invites a reviewer and later removes their access', async ({
   page,
   browser,
 }) => {
-  const reviewer = { email: 'luis@example.com', password: 'a-long-password' }
+  // Its own address, so several runs can share the Clerk application.
+  const reviewer = `luis.${Date.now()}+clerk_test@example.com`
 
-  await signIn(page, ADMIN)
+  await signIn(page, ADMIN.email)
   await page.getByRole('link', { name: 'Users' }).click()
-  await page.getByRole('button', { name: 'Add user' }).click()
+  await page.getByRole('button', { name: 'Invite user' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Name').fill('Luis Vega')
-  await dialog.getByLabel('Email').fill(reviewer.email)
-  await dialog.getByLabel('Password').fill(reviewer.password)
-  await dialog.getByRole('button', { name: 'Add user' }).click()
+  await dialog.getByLabel('Email').fill(reviewer)
+  await dialog.getByRole('button', { name: 'Invite user' }).click()
   await expect(page.getByRole('row', { name: /Luis Vega/ })).toBeVisible()
 
   const context = await browser.newContext()
-  const reviewerPage = await context.newPage()
-  await signIn(reviewerPage, reviewer)
-  await expect(
-    reviewerPage.getByRole('heading', { name: 'Hello, Luis Vega' }),
-  ).toBeVisible()
-  await expect(reviewerPage.getByRole('link', { name: 'Users' })).toHaveCount(0)
-  await reviewerPage.goto('/users')
-  await expect(reviewerPage).toHaveURL('/')
+  try {
+    const reviewerPage = await context.newPage()
+    await setupClerkTestingToken({ page: reviewerPage })
+    await reviewerPage.goto(await findInvitationLink(reviewer))
+    await expect(reviewerPage).toHaveURL(/\/join/)
+    await reviewerPage
+      .getByLabel('Password', { exact: true })
+      .fill('a-long-password-for-luis')
+    await reviewerPage
+      .getByRole('button', { name: 'Continue', exact: true })
+      .click()
+    await expect(
+      reviewerPage.getByRole('heading', { name: 'Hello, Luis Vega' }),
+    ).toBeVisible()
+    await expect(reviewerPage.getByRole('link', { name: 'Users' })).toHaveCount(
+      0,
+    )
+    await reviewerPage.goto('/users')
+    await expect(reviewerPage).toHaveURL('/')
 
-  const access = page.getByRole('switch', { name: 'Luis Vega can sign in' })
-  await access.click()
-  await expect(access).not.toBeChecked()
-  await reviewerPage.reload()
-  await expect(reviewerPage).toHaveURL('/login')
-  await context.close()
+    const access = page.getByRole('switch', { name: 'Luis Vega can sign in' })
+    await access.click()
+    await expect(access).not.toBeChecked()
+    await reviewerPage.reload()
+    await expect(reviewerPage).toHaveURL('/no-access')
+  } finally {
+    await context.close()
+    await deleteAccount(reviewer)
+  }
 })

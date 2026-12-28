@@ -18,5 +18,6 @@ ENV NODE_ENV=production
 COPY --from=build --chown=node:node /app/.output ./.output
 USER node
 EXPOSE 3000
-# Needs API_URL, the address of the API as seen from this container.
+# Needs API_URL, the address of the API as seen from this container, and the Clerk
+# keys: CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY.
 CMD ["node", ".output/server/index.mjs"]

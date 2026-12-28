@@ -1,3 +1,5 @@
+import { ClerkProvider } from '@clerk/tanstack-react-start'
+import { shadcn } from '@clerk/ui/themes'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import { ReactQueryDevtoolsPanel } from '@tanstack/react-query-devtools'
 import {
@@ -38,7 +40,13 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <ThemeProvider>
-          {children}
+          <ClerkProvider
+            signInUrl="/login"
+            signUpUrl="/join"
+            appearance={{ theme: shadcn }}
+          >
+            {children}
+          </ClerkProvider>
           <Toaster />
           <TanStackDevtools
             config={{ position: 'bottom-right' }}

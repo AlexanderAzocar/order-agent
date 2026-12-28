@@ -1,35 +1,39 @@
-from datetime import UTC, datetime, timedelta
-
-from order_agent.application.ports import Storage
-from order_agent.application.security import hash_token, new_token, verify_password
-from order_agent.domain.errors import UnauthorizedError
+from order_agent.application.ports import Identities, Storage
+from order_agent.domain.errors import ForbiddenError, UnauthorizedError
 from order_agent.domain.users import User
 
-SESSION_LIFETIME = timedelta(days=7)
+
+async def authenticate(
+    storage: Storage, identities: Identities, token: str | None
+) -> User:
+    """The user behind a session token, read again on every request.
+
+    The token outlives a change of access by up to a minute; our own record does not.
+    """
+    identity_id = await identities.identify(token) if token else None
+    if identity_id is None:
+        raise UnauthorizedError("Not signed in")
+
+    user = await storage.users.find_by_identity(identity_id)
+    if user is None:
+        user = await _first_sign_in(storage, identities, identity_id)
+    if user is None or not user.is_active:
+        raise ForbiddenError("You do not have access. Ask an admin to invite you.")
+    return user
 
 
-async def login(storage: Storage, email: str, password: str) -> tuple[User, str]:
-    """Open a session. Returns its owner and the token that proves it."""
-    user = await storage.users.find_by_email(email.lower())
-    password_matches = await verify_password(
-        password, user.password_hash if user else None
-    )
-    if user is None or not password_matches or not user.is_active:
-        raise UnauthorizedError("Wrong email or password")
+async def _first_sign_in(
+    storage: Storage, identities: Identities, identity_id: str
+) -> User | None:
+    """Find the invited user by email, and remember their account from now on."""
+    email = await identities.find_email(identity_id)
+    invited = await storage.users.find_by_email(email) if email else None
+    user = await storage.users.get_for_update(invited.id) if invited else None
+    # Without access they are not linked, so an admin can still invite them again.
+    if user is None or not user.is_active:
+        return None
 
-    now = datetime.now(UTC)
-    token = new_token()
-    await storage.sessions.delete_expired(user.id, now)
-    await storage.sessions.add(hash_token(token), user.id, now + SESSION_LIFETIME)
+    user.link(identity_id)
+    await storage.users.update(user)
     await storage.commit()
-    return user, token
-
-
-async def logout(storage: Storage, token: str) -> None:
-    await storage.sessions.delete(hash_token(token))
-    await storage.commit()
-
-
-async def find_user(storage: Storage, token: str) -> User | None:
-    """The active user behind a token, or `None` if it expired or never existed."""
-    return await storage.sessions.find_user(hash_token(token), datetime.now(UTC))
+    return user

@@ -43,7 +43,16 @@ jobs:
       - run: make check-web
 
   e2e:
+    # GitHub does not give the Clerk keys to a fork or to Dependabot. It still runs
+    # when the change reaches main.
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]')
     runs-on: ubuntu-latest
+    env:
+      CLERK_PUBLISHABLE_KEY: ${{ vars.CLERK_PUBLISHABLE_KEY }}
+      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
@@ -63,7 +72,10 @@ jobs:
         run: |
           docker run -d --name api --network host \
             --env-file apps/api/.env.example order-agent-api
-          docker run -d --name web --network host order-agent-web
+          # Invented keys: this only checks that both start.
+          docker run -d --name web --network host \
+            -e CLERK_PUBLISHABLE_KEY="pk_test_$(printf 'example.clerk.accounts.dev$' | base64)" \
+            -e CLERK_SECRET_KEY=sk_test_invented order-agent-web
           curl --fail --silent --show-error --retry 30 --retry-delay 2 \
             --retry-all-errors http://localhost:3000/api/health
       - if: failure()

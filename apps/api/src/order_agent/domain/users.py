@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from uuid import UUID, uuid7
 
-from order_agent.domain.errors import ConflictError
+from order_agent.domain.errors import ConflictError, ForbiddenError
 
 
 class Role(StrEnum):
@@ -16,10 +16,30 @@ class User:
     email: str  # Always lowercase.
     name: str
     role: Role
-    password_hash: str
     is_active: bool = True
+    identity_id: str | None = None  # Empty until they sign in for the first time.
     id: UUID = field(default_factory=uuid7)
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+    def link(self, identity_id: str) -> None:
+        """Tie this user to the account they sign in with."""
+        # Only once: whoever inherits an email does not inherit its access.
+        if self.identity_id not in (None, identity_id):
+            raise ForbiddenError("This email already belongs to another account")
+        self.identity_id = identity_id
+
+    def unlink(self) -> None:
+        """Their account no longer exists. To come back they need an invitation."""
+        self.identity_id = None
+        # Or a new account with the same email would get in without asking anyone.
+        self.is_active = False
+
+    def invite_again(self, *, name: str, role: Role) -> None:
+        if self.identity_id is not None:
+            raise ConflictError("Someone already uses this email")
+        self.name = name
+        self.role = role
+        self.is_active = True
 
     def change_access(
         self, *, changed_by: User, role: Role | None, is_active: bool | None
