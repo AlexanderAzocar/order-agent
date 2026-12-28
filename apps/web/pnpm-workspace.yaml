@@ -1,0 +1,4 @@
+allowBuilds:
+  bun: true
+  esbuild: true
+  lightningcss: true

@@ -1,0 +1,48 @@
+import os
+from collections.abc import Iterator
+from pathlib import Path
+
+# Before any import that reads the settings, and ahead of the local .env file.
+os.environ["DATABASE_URL"] = (
+    "postgresql+psycopg://pedidos:pedidos@localhost:5434/api_test"
+)
+os.environ["COOKIE_SECURE"] = "true"
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, create_engine, delete
+from sqlalchemy.orm import Session
+
+from order_agent.config import get_settings
+from order_agent.db import get_engine
+from order_agent.main import app
+from order_agent.models import User
+
+
+@pytest.fixture(scope="session")
+def engine() -> Iterator[Engine]:
+    command.upgrade(Config(Path(__file__).parents[1] / "alembic.ini"), "head")
+    engine = create_engine(os.environ["DATABASE_URL"])
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def db(engine: Engine) -> Iterator[Session]:
+    """A clean database, and a session to prepare or inspect it."""
+    with Session(engine) as session:
+        session.execute(delete(User))
+        session.commit()
+        yield session
+
+
+@pytest.fixture
+def client() -> Iterator[TestClient]:
+    # Both are cached per process; each test starts from its own environment.
+    get_settings.cache_clear()
+    get_engine.cache_clear()
+    # HTTPS, because the session cookie is Secure.
+    with TestClient(app, base_url="https://testserver") as test_client:
+        yield test_client

@@ -1,0 +1,12 @@
+node_modules
+.output
+.nitro
+.tanstack
+.env*
+.envrc*
+tests
+playwright.config.ts
+playwright-report
+test-results
+Dockerfile
+*.md
