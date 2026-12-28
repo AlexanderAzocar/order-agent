@@ -14,6 +14,7 @@ src/order_agent/
     clerk/            Who a person is: their session, invitations and account changes
   wiring.py           Picks the adapter for each port
   main.py             Starts the API and joins the routes
+  make_admin.py       From a terminal: the first admin, or when none is left
 ```
 
 - **Imports only point inwards:** `adapters` → `application` → `domain`. FastAPI and

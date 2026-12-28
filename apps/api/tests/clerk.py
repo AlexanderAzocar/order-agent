@@ -64,6 +64,7 @@ class FakeClerk:
         self.accounts: dict[str, dict[str, object]] = {}
         self.invitations: list[dict[str, object]] = []
         self.is_down = False
+        self.refuses_invitations = False
         self.calls = 0
 
     def add_account(self, email: str, *, verified: bool = True) -> str:
@@ -82,6 +83,10 @@ class FakeClerk:
         match request.method, request.url.path.removeprefix("/v1").split("/")[1:]:
             case "GET", ["users", identity_id] if identity_id in self.accounts:
                 return httpx.Response(200, json=self.accounts[identity_id])
+            case "POST", ["invitations"] if self.refuses_invitations:
+                reason = "Email address must be a valid email address."
+                error = {"code": "", "message": "is invalid", "long_message": reason}
+                return httpx.Response(422, json={"errors": [error]})
             case "POST", ["invitations"]:
                 invitation = json.loads(request.content)
                 self.invitations.append(invitation)

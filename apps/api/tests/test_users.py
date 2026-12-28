@@ -68,6 +68,17 @@ def test_nobody_is_added_when_the_invitation_fails(
 
 
 @pytest.mark.usefixtures("admin")
+def test_says_why_clerk_refuses_an_email(client: TestClient, clerk: FakeClerk) -> None:
+    clerk.refuses_invitations = True
+
+    response = client.post("/users", json=INVITED)
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Email address must be a valid email address."
+    assert len(client.get("/users").json()) == 1
+
+
+@pytest.mark.usefixtures("admin")
 def test_a_deactivated_user_loses_access_at_once(
     client: TestClient, db: Session
 ) -> None:

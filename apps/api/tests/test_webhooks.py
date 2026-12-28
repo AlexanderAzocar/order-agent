@@ -2,8 +2,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from order_agent.adapters.clerk.identities import ClerkIdentities
 from order_agent.domain.users import Role
-from tests.clerk import FakeClerk, signed_notice
+from order_agent.main import app
+from order_agent.wiring import get_identities
+from tests.clerk import WEB_URL, FakeClerk, signed_notice
 from tests.helpers import add_user, signed_in
 
 URL = "/webhooks/accounts"
@@ -74,4 +77,19 @@ def test_only_clerk_can_send_a_notice(client: TestClient, db: Session) -> None:
 
     for notice in (forged, changed, {"content": forged["content"]}):
         assert client.post(URL, **notice).status_code == 401
+    assert client.get("/auth/me", headers=signed_in("user_of_ana")).status_code == 200
+
+
+def test_no_notice_is_believed_without_the_secret(
+    client: TestClient, db: Session
+) -> None:
+    add_user(db, "ana@example.com", identity_id="user_of_ana")
+    without_secret = ClerkIdentities(secret_key="sk_test_invented", web_url=WEB_URL)
+    works = app.dependency_overrides[get_identities]
+
+    app.dependency_overrides[get_identities] = lambda: without_secret
+    response = client.post(URL, **signed_notice("user.deleted", "user_of_ana"))
+    app.dependency_overrides[get_identities] = works
+
+    assert response.status_code == 503  # Clerk sends it again later.
     assert client.get("/auth/me", headers=signed_in("user_of_ana")).status_code == 200

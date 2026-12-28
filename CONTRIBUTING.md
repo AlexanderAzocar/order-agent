@@ -37,6 +37,9 @@ Run `make setup` in a new worktree. It installs the dependencies and gives it it
 Postgres and ports, so several can run `make dev`, `make check` or `make e2e` at once.
 Its `.env` says which ones. It shares the Clerk application of the main checkout.
 
+Open each one in its own browser profile or private window. Browsers share the cookies of
+`localhost` between ports, so with two in the same one, the second page does not load.
+
 Before removing a worktree, run `docker compose down --volumes` in it to delete its
 database. Never run that in the main checkout: it deletes the one you work with.
 

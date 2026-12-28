@@ -27,6 +27,24 @@ async def invite_user(
     return user
 
 
+async def make_admin(
+    storage: Storage, identities: Identities, *, email: str, name: str
+) -> User:
+    """Without an admin who allows it: only for whoever runs the server."""
+    found = await storage.users.find_by_email(email.lower())
+    user = await storage.users.get_for_update(found.id) if found else None
+    if user is None or user.identity_id is None:
+        return await invite_user(
+            storage, identities, email=email, name=name, role=Role.ADMIN
+        )
+
+    user.role = Role.ADMIN
+    user.is_active = True
+    await storage.users.update(user)
+    await storage.commit()
+    return user
+
+
 async def update_user(
     storage: Storage,
     user_id: UUID,

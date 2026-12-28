@@ -56,18 +56,26 @@ def clerk() -> FakeClerk:
 
 
 @pytest.fixture
-def client(clerk: FakeClerk) -> Iterator[TestClient]:
-    # Cached per process; each test starts from its own environment.
-    for cached in (get_settings, get_engine, get_identities):
-        cached.cache_clear()
-    # The real adapter. Only the network under it is fake.
-    identities = ClerkIdentities(
+def identities(clerk: FakeClerk) -> ClerkIdentities:
+    """The real adapter. Only the network under it is fake."""
+    return ClerkIdentities(
         secret_key=os.environ["CLERK_SECRET_KEY"],
         jwt_key=PUBLIC_KEY,
         webhook_secret=WEBHOOK_SECRET,
         web_url=WEB_URL,
         transport=httpx.MockTransport(clerk.answer),
     )
+
+
+@pytest.fixture(autouse=True)
+def _nothing_cached() -> None:
+    """Cached per process; each test starts from its own environment."""
+    for cached in (get_settings, get_engine, get_identities):
+        cached.cache_clear()
+
+
+@pytest.fixture
+def client(identities: ClerkIdentities) -> Iterator[TestClient]:
     app.dependency_overrides[get_identities] = lambda: identities
     with TestClient(app) as test_client:
         yield test_client

@@ -63,17 +63,28 @@ The web is checked with [Bun](https://bun.com) and the API with
 [Ruff](https://docs.astral.sh/ruff/), mypy and pytest. The setup installs them all.
 Bun only runs those checks: the web itself runs on Node.
 
-### When someone changes their account
+### On a real site
 
-Clerk tells the API when a person changes their email or deletes their account. It is
-needed on a real site, and optional on your computer:
+Use the production keys of your Clerk application, and set `WEB_URL` to the address of the
+site. Then, in Clerk:
 
-1. In Clerk, under **Webhooks**, add an endpoint to `https://<your site>/api/webhooks/accounts`
-   with the events `user.updated` and `user.deleted`.
-2. Write its signing secret in `CLERK_WEBHOOK_SIGNING_SECRET`, for the API.
+1. **Access mode:** choose **Invite-only**, so nobody creates an account without an
+   invitation.
+2. **User model:** turn off **Allow users to delete their accounts**, or the only admin
+   could leave the site without one.
+3. **Webhooks:** add an endpoint to `https://<your site>/api/webhooks/accounts` with the
+   events `user.updated` and `user.deleted`. Write its signing secret in
+   `CLERK_WEBHOOK_SIGNING_SECRET`, for the API. This is how a new email or a deleted account
+   reaches our database.
 
-To try it locally, `npx clerk@latest webhooks listen --forward-to
-http://localhost:3000/api/webhooks/accounts` gives you an address to use in step 1.
+Where the API runs, create the first admin. The same command helps if none is left:
+
+```bash
+python -m order_agent.make_admin ana@example.com "Ana Ruiz"
+```
+
+The webhook is optional on your computer. To try it, `npx clerk@latest webhooks listen
+--forward-to http://localhost:3000/api/webhooks/accounts` gives you an address for step 3.
 
 ## Agent skills
 

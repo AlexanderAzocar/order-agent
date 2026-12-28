@@ -45,7 +45,8 @@ class User:
         self, *, changed_by: User, role: Role | None, is_active: bool | None
     ) -> None:
         """`None` leaves that part as it is."""
-        # Nobody edits their own access, so there is always an admin left.
+        # Nobody edits their own access, so there is always an admin left. Unless they
+        # delete their account: `make_admin.py` is for that.
         if self.id == changed_by.id:
             raise ConflictError("You cannot change your own access")
         if role is not None:
