@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Sample code in a third-party guide, not a key"
+paths = ['''^\.agents/skills/modern-web-guidance/guides/security/client-side-encryption\.md$''']

@@ -14,8 +14,6 @@ description: Check this repository for vulnerable dependencies and leaked secret
    gitleaks dir . --redact && gitleaks git . --redact      # if it is installed
    ```
 
-   The match in `modern-web-guidance` is sample code from its documentation.
-
 2. **Decide if it matters here.** Say which package brings it, whether it runs in
    production, and whether our code reaches the vulnerable part.
 3. **Fix with the smallest step that works:**
