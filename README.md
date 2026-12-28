@@ -2,10 +2,11 @@
 
 Restaurants send their orders to a distributor as free text: typos,
 abbreviations, half-named products. This project turns those messages into sales
-orders in Odoo, and a person approves each one before it is registered.
+orders in the distributor's ERP, and a person approves each one before it is
+registered.
 
-> **Status: foundations.** Sign-in, users and roles work. The agent is not built
-> yet.
+> **Status: foundations.** Sign-in, users and roles work. The agent and the ERP
+> adapters are not built yet.
 
 | App                    | Stack                                     | Role                                                  |
 | ---------------------- | ----------------------------------------- | ----------------------------------------------------- |
@@ -19,6 +20,11 @@ flowchart LR
 
 The browser only talks to the web, which forwards `/api/*` to FastAPI. The web's
 TypeScript types are generated from the API, so the two cannot drift apart.
+
+Each ERP will be an adapter behind the same contract, so changing systems means
+writing an adapter, not touching the order rules. The first two will be Odoo and a
+local one, which keeps the orders in this project's own database so anyone can try it
+without an ERP. The rules for this are in [`apps/api/AGENTS.md`](apps/api/AGENTS.md).
 
 ## Run it
 
