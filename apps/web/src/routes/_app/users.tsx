@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { NewUserDialog } from '@/features/users/new-user-dialog'
+import { InviteUserDialog } from '@/features/users/invite-user-dialog'
 import { UsersTable } from '@/features/users/users-table'
 
 export const Route = createFileRoute('/_app/users')({
@@ -17,7 +17,7 @@ function UsersPage() {
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-xl font-semibold">Users</h1>
-        <NewUserDialog />
+        <InviteUserDialog />
       </div>
       <UsersTable currentUserId={user.id} />
     </div>

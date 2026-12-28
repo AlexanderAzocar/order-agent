@@ -11,7 +11,7 @@ PACKAGE = Path(order_agent.__file__).parent
 # What each layer may import, besides Python itself.
 ALLOWED = {
     "domain": ("order_agent.domain",),
-    "application": ("order_agent.domain", "order_agent.application", "argon2"),
+    "application": ("order_agent.domain", "order_agent.application"),
 }
 
 

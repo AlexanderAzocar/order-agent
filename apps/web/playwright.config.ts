@@ -5,6 +5,9 @@ import { defineConfig, devices } from '@playwright/test'
 
 // Only a worktree has this file, with its own ports.
 if (existsSync('../../.env')) loadEnvFile('../../.env')
+// The keys of a Clerk development application. In CI they come from its secrets.
+if (existsSync('.env')) loadEnvFile('.env')
+process.env.CLERK_PUBLISHABLE_KEY ??= process.env.VITE_CLERK_PUBLISHABLE_KEY
 const {
   DB_PORT = '5434',
   E2E_API_PORT = '8211',
@@ -12,8 +15,8 @@ const {
 } = process.env
 
 /**
- * A real browser against the real web, API and database. Everything runs on its
- * own ports and database, so it works while `make dev` is up.
+ * A real browser against the real web, API, database and Clerk. Everything runs on
+ * its own ports and database, so it works while `make dev` is up.
  */
 const WEB = `http://localhost:${E2E_WEB_PORT}`
 const API = `http://localhost:${E2E_API_PORT}`
@@ -22,11 +25,20 @@ export default defineConfig({
   testDir: './tests/e2e',
   // One database for the whole suite.
   workers: 1,
+  // Clerk is on the internet, and a journey asks it many things.
+  timeout: 60_000,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: 'list',
   use: { baseURL: WEB, trace: 'retain-on-failure' },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'clerk', testMatch: 'clerk.setup.ts' },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      dependencies: ['clerk'],
+    },
+  ],
   webServer: [
     {
       cwd: '../api',
@@ -40,7 +52,7 @@ export default defineConfig({
       url: `${API}/health`,
       env: {
         DATABASE_URL: `postgresql+psycopg://orders:orders@localhost:${DB_PORT}/api_e2e`,
-        COOKIE_SECURE: 'false',
+        WEB_URL: WEB,
       },
     },
     {

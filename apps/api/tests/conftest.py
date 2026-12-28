@@ -4,6 +4,8 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
+from tests.clerk import PUBLIC_KEY, WEB_URL, WEBHOOK_SECRET, FakeClerk
+
 # Before any import that reads the settings, and ahead of the local .env file. Only a
 # worktree has the root .env, with its own port.
 os.environ["DATABASE_URL"] = (
@@ -11,18 +13,23 @@ os.environ["DATABASE_URL"] = (
     + (dotenv_values(Path(__file__).parents[3] / ".env").get("DB_PORT") or "5434")
     + "/api_test"
 )
-os.environ["COOKIE_SECURE"] = "true"
+os.environ["WEB_URL"] = WEB_URL
+os.environ["CLERK_SECRET_KEY"] = "sk_test_not_a_real_key"
+os.environ["CLERK_JWT_KEY"] = PUBLIC_KEY
 
+import httpx
 import pytest
 from alembic import command
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, delete
 from sqlalchemy.orm import Session
 
+from order_agent.adapters.clerk.identities import ClerkIdentities
 from order_agent.adapters.postgres.database import get_engine
 from order_agent.adapters.postgres.tables import UserRow
 from order_agent.config import get_settings
 from order_agent.main import app
+from order_agent.wiring import get_identities
 from tests.helpers import ALEMBIC
 
 
@@ -44,10 +51,32 @@ def db(engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
-    # Both are cached per process; each test starts from its own environment.
-    get_settings.cache_clear()
-    get_engine.cache_clear()
-    # HTTPS, because the session cookie is Secure.
-    with TestClient(app, base_url="https://testserver") as test_client:
+def clerk() -> FakeClerk:
+    return FakeClerk()
+
+
+@pytest.fixture
+def identities(clerk: FakeClerk) -> ClerkIdentities:
+    """The real adapter. Only the network under it is fake."""
+    return ClerkIdentities(
+        secret_key=os.environ["CLERK_SECRET_KEY"],
+        jwt_key=PUBLIC_KEY,
+        webhook_secret=WEBHOOK_SECRET,
+        web_url=WEB_URL,
+        transport=httpx.MockTransport(clerk.answer),
+    )
+
+
+@pytest.fixture(autouse=True)
+def _nothing_cached() -> None:
+    """Cached per process; each test starts from its own environment."""
+    for cached in (get_settings, get_engine, get_identities):
+        cached.cache_clear()
+
+
+@pytest.fixture
+def client(identities: ClerkIdentities) -> Iterator[TestClient]:
+    app.dependency_overrides[get_identities] = lambda: identities
+    with TestClient(app) as test_client:
         yield test_client
+    app.dependency_overrides.clear()

@@ -5,7 +5,7 @@ import { api, unwrap } from '@/lib/api'
 
 import type { components } from '@/lib/api-schema'
 
-type UserCreate = components['schemas']['UserCreate']
+type UserInvite = components['schemas']['UserInvite']
 type UserUpdate = components['schemas']['UserUpdate']
 
 const USERS = ['users']
@@ -17,11 +17,11 @@ export function useUsers() {
   })
 }
 
-export function useCreateUser() {
+export function useInviteUser() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (body: UserCreate) => unwrap(api.POST('/users', { body })),
+    mutationFn: (body: UserInvite) => unwrap(api.POST('/users', { body })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: USERS }),
   })
 }

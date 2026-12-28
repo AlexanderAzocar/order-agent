@@ -1,5 +1,6 @@
+import { useClerk } from '@clerk/tanstack-react-start'
 import { Link } from '@tanstack/react-router'
-import { ChevronsUpDown, LogOut } from 'lucide-react'
+import { ChevronsUpDown, LogOut, UserCog } from 'lucide-react'
 
 import { BrandMark } from '@/components/brand-mark'
 import { Button } from '@/components/ui/button'
@@ -18,6 +19,7 @@ import { APP_NAME } from '@/lib/app'
 import type { User } from '@/lib/api'
 
 export function AppHeader({ user }: { user: User }) {
+  const clerk = useClerk()
   const signOut = useSignOut()
 
   return (
@@ -40,6 +42,10 @@ export function AppHeader({ user }: { user: User }) {
             {user.email}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => clerk.openUserProfile()}>
+            <UserCog aria-hidden />
+            Manage account
+          </DropdownMenuItem>
           <DropdownMenuItem
             disabled={signOut.isPending}
             onSelect={() => signOut.mutate()}

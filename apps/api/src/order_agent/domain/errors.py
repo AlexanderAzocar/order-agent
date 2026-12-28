@@ -3,7 +3,11 @@ class DomainError(Exception):
 
 
 class UnauthorizedError(DomainError):
-    pass
+    """Nobody is signed in."""
+
+
+class ForbiddenError(DomainError):
+    """We know who they are, and they may not do this."""
 
 
 class NotFoundError(DomainError):

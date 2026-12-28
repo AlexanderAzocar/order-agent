@@ -1,3 +1,5 @@
 .env
 .claude/worktrees
 .spec.md
+# Keys of the temporary apps Clerk creates.
+.clerk/

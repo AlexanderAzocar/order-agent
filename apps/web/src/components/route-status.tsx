@@ -40,7 +40,7 @@ export function RouteNotFound() {
   )
 }
 
-function RouteStatus({
+export function RouteStatus({
   title,
   description,
   children,

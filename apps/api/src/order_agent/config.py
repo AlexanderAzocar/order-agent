@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import PostgresDsn
+from pydantic import PostgresDsn, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,8 +11,15 @@ class Settings(BaseSettings):
     # psycopg2, which is not installed.
     database_url: PostgresDsn
 
-    # Only turned off in local development, where the site is plain HTTP.
-    cookie_secure: bool = True
+    # Where people open the site. Only sessions started there count, and invitations
+    # link to it.
+    web_url: str
+
+    clerk_secret_key: SecretStr
+    # Optional. With it, sessions are checked without asking Clerk for its keys.
+    clerk_jwt_key: str | None = None
+    # Optional. Without it, we do not hear when someone changes their account.
+    clerk_webhook_signing_secret: SecretStr = SecretStr("")
 
 
 @lru_cache

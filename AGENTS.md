@@ -23,6 +23,7 @@ sales orders in the distributor's ERP, and a person approves each one first.
 ## What the code does not tell you
 
 - A new worktree needs `make setup` before anything else. It gets its own Postgres and
-  ports, written in its `.env`.
+  ports, written in its `.env`, and copies the Clerk keys of the main checkout.
+- `make e2e` and `make dev` need those keys; `make check` does not. Never print them.
 - Never write real orders, customers or phone numbers, not even in a test. Invent them.
 - Branches, commits and pull requests follow `CONTRIBUTING.md`.

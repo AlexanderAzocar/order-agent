@@ -3,11 +3,48 @@
 An adapter implements each port, and `wiring.py` picks which one is plugged in.
 """
 
-from datetime import datetime
+from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
 from order_agent.domain.users import User
+
+
+@dataclass(frozen=True)
+class AccountNotice:
+    """Someone changed or deleted the account they sign in with."""
+
+    identity_id: str
+    is_deleted: bool
+
+
+class Identities(Protocol):
+    """Who people are. What they may do is ours, and lives in `User`.
+
+    Every method raises `UnavailableError` if the service does not answer.
+    """
+
+    async def identify(self, token: str) -> str | None:
+        """The account behind a session token, or `None` if the token is not valid."""
+        ...
+
+    async def find_email(self, identity_id: str) -> str | None:
+        """The email they proved to own, in lowercase."""
+        ...
+
+    async def invite(self, email: str) -> None:
+        """Send a link to create an account."""
+        ...
+
+    def read_notice(
+        self, headers: Mapping[str, str], body: bytes
+    ) -> AccountNotice | None:
+        """What the service tells us, or `None` if it is not about a change we follow.
+
+        Raises `UnauthorizedError` if the service did not sign it.
+        """
+        ...
 
 
 class UserRepository(Protocol):
@@ -16,6 +53,8 @@ class UserRepository(Protocol):
         ...
 
     async def find_by_email(self, email: str) -> User | None: ...
+
+    async def find_by_identity(self, identity_id: str) -> User | None: ...
 
     async def get_for_update(self, user_id: UUID) -> User | None:
         """Two changes to the same user wait for each other until `commit`."""
@@ -28,29 +67,10 @@ class UserRepository(Protocol):
     async def update(self, user: User) -> None: ...
 
 
-class SessionRepository(Protocol):
-    """Who is signed in. It only knows the hash of each token."""
-
-    async def find_user(self, token_hash: str, now: datetime) -> User | None:
-        """The active user behind a session that has not expired."""
-        ...
-
-    async def add(
-        self, token_hash: str, user_id: UUID, expires_at: datetime
-    ) -> None: ...
-
-    async def delete(self, token_hash: str) -> None: ...
-
-    async def delete_all(self, user_id: UUID) -> None: ...
-
-    async def delete_expired(self, user_id: UUID, now: datetime) -> None: ...
-
-
 class Storage(Protocol):
     """Where the data lives. Nothing is saved until `commit`."""
 
     users: UserRepository
-    sessions: SessionRepository
 
     async def commit(self) -> None: ...
 

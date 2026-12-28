@@ -11,24 +11,40 @@ function stubApi(answer: () => Promise<Response>) {
 }
 
 describe('forwardToApi', () => {
-  it('keeps the path, query, body and cookie of the request', async () => {
+  it('keeps the path, query and body of the request', async () => {
     const api = stubApi(async () => new Response())
 
     await forwardToApi(
       new Request('https://web.test/api/users?page=2', {
         method: 'POST',
-        headers: { cookie: 'session=abc' },
         body: '{"name":"Ana"}',
       }),
+      null,
     )
 
     const [url, init] = api.mock.calls[0]
     expect(url).toBe('http://localhost:8000/users?page=2')
     expect(init?.method).toBe('POST')
-    expect(new Headers(init?.headers).get('cookie')).toBe('session=abc')
     expect(new TextDecoder().decode(init?.body as ArrayBuffer)).toBe(
       '{"name":"Ana"}',
     )
+  })
+
+  it.each([
+    ['the checked session', 'checked', 'Bearer checked'],
+    ['nothing when nobody is signed in', null, null],
+  ])('proves who is signed in with %s', async (_, token, expected) => {
+    const api = stubApi(async () => new Response())
+    const headers = { cookie: 'session=abc', authorization: 'Bearer invented' }
+
+    await forwardToApi(
+      new Request('https://web.test/api/x', { headers }),
+      token,
+    )
+
+    const sent = new Headers(api.mock.calls[0][1]?.headers)
+    expect(sent.get('authorization')).toBe(expected)
+    expect(sent.has('cookie')).toBe(false)
   })
 
   it('returns the status and every cookie the API sets', async () => {
@@ -38,7 +54,10 @@ describe('forwardToApi', () => {
     ])
     stubApi(async () => new Response('{}', { status: 201, headers }))
 
-    const response = await forwardToApi(new Request('https://web.test/api/x'))
+    const response = await forwardToApi(
+      new Request('https://web.test/api/x'),
+      null,
+    )
 
     expect(response.status).toBe(201)
     expect(response.headers.getSetCookie()).toEqual(['session=abc', 'other=1'])
@@ -48,7 +67,10 @@ describe('forwardToApi', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     stubApi(() => Promise.reject(new TypeError('fetch failed')))
 
-    const response = await forwardToApi(new Request('https://web.test/api/x'))
+    const response = await forwardToApi(
+      new Request('https://web.test/api/x'),
+      null,
+    )
 
     expect(response.status).toBe(502)
     expect(await response.json()).toHaveProperty('detail')

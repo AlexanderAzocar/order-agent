@@ -29,4 +29,12 @@ WEB_PORT=$((22000 + n))
 E2E_API_PORT=$((23000 + n))
 E2E_WEB_PORT=$((24000 + n))
 END
+
+# The Clerk keys of the main checkout, with this worktree's database.
+main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+for file in apps/api/.env apps/web/.env; do
+  if [ ! -f "$file" ] && [ -f "$main/$file" ]; then
+    sed "s/:5434/:$((20000 + n))/" "$main/$file" >"$file"
+  fi
+done
 echo "This worktree uses http://localhost:$((22000 + n)) and Postgres on port $((20000 + n))."

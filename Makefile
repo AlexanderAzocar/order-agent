@@ -16,8 +16,10 @@ setup: ## First run: dependencies, migrations and a demo user
 
 install: database
 	@test -f apps/api/.env || sed 's/:5434/:$(DB_PORT)/' apps/api/.env.example > apps/api/.env
-	cd apps/api && uv sync --locked && uv run alembic upgrade head && uv run python -m order_agent.seed
+	@test -f apps/web/.env || cp apps/web/.env.example apps/web/.env
 	cd apps/web && pnpm install --frozen-lockfile
+	cd apps/api && uv sync --locked && uv run alembic upgrade head
+	cd apps/api && uv run python -m order_agent.seed
 
 database:
 	docker compose up -d --wait
@@ -29,7 +31,7 @@ dev-web:
 	cd apps/web && API_URL=http://localhost:$(API_PORT) pnpm exec vite dev --port $(WEB_PORT)
 
 dev-api:
-	cd apps/api && uv run uvicorn order_agent.main:app --reload --reload-dir src --port $(API_PORT)
+	cd apps/api && WEB_URL=http://localhost:$(WEB_PORT) uv run uvicorn order_agent.main:app --reload --reload-dir src --port $(API_PORT)
 
 openapi:
 	cd apps/api && uv run python -c 'import json; from order_agent.main import app; print(json.dumps(app.openapi()))' > ../web/openapi.json

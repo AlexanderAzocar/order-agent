@@ -1,78 +1,100 @@
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
-from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from order_agent.adapters.postgres.tables import SessionRow
-from tests.helpers import PASSWORD, add_user, sign_in
+from tests.clerk import FakeClerk, session_token
+from tests.helpers import add_user, signed_in
 
 
-def test_login_opens_a_session(client: TestClient, db: Session) -> None:
+def test_an_invited_person_gets_in_with_their_email(
+    client: TestClient, clerk: FakeClerk, db: Session
+) -> None:
     add_user(db, "ana@example.com")
+    ana = clerk.add_account("Ana@Example.com")
 
-    response = client.post(
-        "/auth/login", json={"email": "Ana@Example.com", "password": PASSWORD}
-    )
+    response = client.get("/auth/me", headers=signed_in(ana))
 
     assert response.status_code == 200
-    assert "password_hash" not in response.json()
-    cookie = response.headers["set-cookie"]
-    assert all(flag in cookie for flag in ("HttpOnly", "Secure", "SameSite=lax"))
-    assert client.get("/auth/me").json()["email"] == "ana@example.com"
+    assert response.json()["email"] == "ana@example.com"
+    assert "identity_id" not in response.json()
 
 
-def test_the_database_never_stores_the_token(client: TestClient, db: Session) -> None:
+def test_clerk_is_only_asked_the_first_time(
+    client: TestClient, clerk: FakeClerk, db: Session
+) -> None:
     add_user(db, "ana@example.com")
-    sign_in(client, "ana@example.com")
+    ana = clerk.add_account("ana@example.com")
+    client.get("/auth/me", headers=signed_in(ana))
+    assert clerk.calls == 1
 
-    stored = db.scalars(select(SessionRow.token_hash)).one()
+    clerk.is_down = True
 
-    assert stored != client.cookies["session"]
+    assert client.get("/auth/me", headers=signed_in(ana)).status_code == 200
+
+
+def test_an_account_without_an_invitation_has_no_access(
+    client: TestClient, clerk: FakeClerk, db: Session
+) -> None:
+    add_user(db, "ana@example.com")
+    stranger = clerk.add_account("stranger@example.com")
+
+    assert client.get("/auth/me", headers=signed_in(stranger)).status_code == 403
+
+
+def test_an_email_must_be_verified(
+    client: TestClient, clerk: FakeClerk, db: Session
+) -> None:
+    add_user(db, "ana@example.com")
+    impostor = clerk.add_account("ana@example.com", verified=False)
+
+    assert client.get("/auth/me", headers=signed_in(impostor)).status_code == 403
+
+
+def test_a_second_account_does_not_inherit_the_access(
+    client: TestClient, clerk: FakeClerk, db: Session
+) -> None:
+    add_user(db, "ana@example.com", identity_id="user_of_ana")
+    other = clerk.add_account("ana@example.com")
+
+    assert client.get("/auth/me", headers=signed_in(other)).status_code == 403
+    assert client.get("/auth/me", headers=signed_in("user_of_ana")).status_code == 200
+
+
+def test_a_deleted_account_has_no_access(client: TestClient, db: Session) -> None:
+    add_user(db, "ana@example.com")
+
+    assert client.get("/auth/me", headers=signed_in("user_gone")).status_code == 403
 
 
 @pytest.mark.parametrize(
-    ("email", "password"),
+    "token",
     [
-        ("ana@example.com", "not-the-password"),
-        ("nobody@example.com", PASSWORD),
-        ("former@example.com", PASSWORD),
+        None,
+        "not-a-token",
+        session_token("user_of_ana", lasts=timedelta(minutes=-1)),
+        session_token("user_of_ana", site="https://another-site.test"),
+        session_token("user_of_ana", key=rsa.generate_private_key(65537, 2048)),
     ],
-    ids=["wrong password", "unknown email", "deactivated user"],
+    ids=["missing", "malformed", "expired", "from another site", "forged"],
 )
-def test_every_failed_login_looks_the_same(
-    client: TestClient, db: Session, email: str, password: str
+def test_only_a_valid_session_counts(
+    client: TestClient, db: Session, token: str | None
+) -> None:
+    add_user(db, "ana@example.com", identity_id="user_of_ana")
+
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+
+    assert client.get("/auth/me", headers=headers).status_code == 401
+
+
+def test_says_so_when_clerk_does_not_answer(
+    client: TestClient, clerk: FakeClerk, db: Session
 ) -> None:
     add_user(db, "ana@example.com")
-    add_user(db, "former@example.com", is_active=False)
+    ana = clerk.add_account("ana@example.com")
+    clerk.is_down = True
 
-    response = client.post("/auth/login", json={"email": email, "password": password})
-
-    assert response.status_code == 401
-    assert response.json() == {"detail": "Wrong email or password"}
-    assert "set-cookie" not in response.headers
-
-
-def test_logout_closes_the_session_on_the_server(
-    client: TestClient, db: Session
-) -> None:
-    add_user(db, "ana@example.com")
-    sign_in(client, "ana@example.com")
-    token = client.cookies["session"]
-
-    assert client.post("/auth/logout").status_code == 204
-
-    client.cookies.set("session", token)
-    assert client.get("/auth/me").status_code == 401
-
-
-def test_an_expired_session_does_not_count(client: TestClient, db: Session) -> None:
-    add_user(db, "ana@example.com")
-    sign_in(client, "ana@example.com")
-    db.execute(
-        update(SessionRow).values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
-    )
-    db.commit()
-
-    assert client.get("/auth/me").status_code == 401
+    assert client.get("/auth/me", headers=signed_in(ana)).status_code == 503
