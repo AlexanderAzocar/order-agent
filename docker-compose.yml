@@ -1,11 +1,11 @@
-name: agente-pedidos
+name: order-agent
 
 services:
   postgres:
     image: docker.io/pgvector/pgvector:pg17
     environment:
-      POSTGRES_USER: pedidos
-      POSTGRES_PASSWORD: pedidos
+      POSTGRES_USER: orders
+      POSTGRES_PASSWORD: orders
       POSTGRES_DB: api
     ports:
       - '127.0.0.1:5434:5432'
@@ -15,7 +15,7 @@ services:
       - ./infra/postgres/create-test-databases.sql:/docker-entrypoint-initdb.d/create-test-databases.sql:ro,z
     healthcheck:
       # Over TCP: during the init scripts the server only listens on its socket.
-      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U pedidos -d api']
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U orders -d api']
       interval: 2s
       timeout: 5s
       retries: 30
