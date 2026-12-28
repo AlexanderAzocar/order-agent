@@ -29,7 +29,7 @@ export default defineConfig({
       url: `${API}/health`,
       env: {
         DATABASE_URL:
-          'postgresql+psycopg://pedidos:pedidos@localhost:5434/api_e2e',
+          'postgresql+psycopg://orders:orders@localhost:5434/api_e2e',
         COOKIE_SECURE: 'false',
       },
     },
