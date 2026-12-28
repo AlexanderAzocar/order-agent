@@ -21,7 +21,8 @@ description: Find why a check, test, build or CI run fails in this repository an
    - `api-schema.ts` is out of date: `make types`.
    - `test_migrations.py` fails: a model changed without its migration.
    - The database is unavailable: `make database`, with Docker running.
-   - It fails at random, or a port is taken: another worktree is running the checks.
+   - A port is taken, or the tests see rows of another worktree: `make setup` was never
+     run in this one.
    - A vulnerable dependency: use `audit-security`.
 4. **Run `make check` whole** before you say it is fixed.
 

@@ -1,25 +1,35 @@
+# Only a worktree has this file: infra/worktree-env.sh writes it.
+-include .env
+DB_PORT ?= 5434
+API_PORT ?= 8000
+WEB_PORT ?= 3000
+
 .DEFAULT_GOAL := help
-.PHONY: help setup database dev dev-web dev-api openapi types fmt lint test check check-web check-api e2e
+.PHONY: help setup install database dev dev-web dev-api openapi types fmt lint test check check-web check-api e2e
 
 help: ## List the commands
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 10
 
-setup: database ## First run: dependencies, migrations and a demo user
-	@test -f apps/api/.env || cp apps/api/.env.example apps/api/.env
+setup: ## First run: dependencies, migrations and a demo user
+	@infra/worktree-env.sh
+	@$(MAKE) --no-print-directory install
+
+install: database
+	@test -f apps/api/.env || sed 's/:5434/:$(DB_PORT)/' apps/api/.env.example > apps/api/.env
 	cd apps/api && uv sync --locked && uv run alembic upgrade head && uv run python -m order_agent.seed
 	cd apps/web && pnpm install --frozen-lockfile
 
 database:
 	docker compose up -d --wait
 
-dev: database ## Run the web (3000) and the API (8000) with reload
+dev: database ## Run the web and the API with reload
 	@$(MAKE) --no-print-directory -j2 dev-web dev-api
 
 dev-web:
-	cd apps/web && pnpm dev
+	cd apps/web && API_URL=http://localhost:$(API_PORT) pnpm exec vite dev --port $(WEB_PORT)
 
 dev-api:
-	cd apps/api && uv run uvicorn order_agent.main:app --reload --reload-dir src --port 8000
+	cd apps/api && uv run uvicorn order_agent.main:app --reload --reload-dir src --port $(API_PORT)
 
 openapi:
 	cd apps/api && uv run python -c 'import json; from order_agent.main import app; print(json.dumps(app.openapi()))' > ../web/openapi.json

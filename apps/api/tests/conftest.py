@@ -1,9 +1,15 @@
 import os
 from collections.abc import Iterator
+from pathlib import Path
 
-# Before any import that reads the settings, and ahead of the local .env file.
+from dotenv import dotenv_values
+
+# Before any import that reads the settings, and ahead of the local .env file. Only a
+# worktree has the root .env, with its own port.
 os.environ["DATABASE_URL"] = (
-    "postgresql+psycopg://orders:orders@localhost:5434/api_test"
+    "postgresql+psycopg://orders:orders@localhost:"
+    + (dotenv_values(Path(__file__).parents[3] / ".env").get("DB_PORT") or "5434")
+    + "/api_test"
 )
 os.environ["COOKIE_SECURE"] = "true"
 

@@ -33,9 +33,12 @@ fix(api): keep the session when the password is wrong
 
 ## Worktrees
 
-A new worktree has no `.env` and no dependencies: run `make setup` in it. Every
-worktree shares the same Postgres, test databases and ports, so only one at a time can
-run `make dev`, `make test`, `make check` or `make e2e`.
+Run `make setup` in a new worktree. It installs the dependencies and gives it its own
+Postgres and ports, so several can run `make dev`, `make check` or `make e2e` at once.
+Its `.env` says which ones.
+
+Before removing a worktree, run `docker compose down --volumes` in it to delete its
+database. Never run that in the main checkout: it deletes the one you work with.
 
 ## Never commit
 

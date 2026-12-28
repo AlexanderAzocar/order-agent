@@ -22,7 +22,7 @@ sales orders in the distributor's ERP, and a person approves each one first.
 
 ## What the code does not tell you
 
-- Every worktree shares one Postgres, the test databases and the ports. Only one at a
-  time can run `make dev`, `make test`, `make check` or `make e2e`.
+- A new worktree needs `make setup` before anything else. It gets its own Postgres and
+  ports, written in its `.env`.
 - Never write real orders, customers or phone numbers, not even in a test. Invent them.
 - Branches, commits and pull requests follow `CONTRIBUTING.md`.
