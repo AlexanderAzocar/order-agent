@@ -1,6 +1,5 @@
 import os
 from collections.abc import Iterator
-from pathlib import Path
 
 # Before any import that reads the settings, and ahead of the local .env file.
 os.environ["DATABASE_URL"] = (
@@ -10,7 +9,6 @@ os.environ["COOKIE_SECURE"] = "true"
 
 import pytest
 from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, delete
 from sqlalchemy.orm import Session
@@ -19,11 +17,12 @@ from order_agent.config import get_settings
 from order_agent.db import get_engine
 from order_agent.main import app
 from order_agent.models import User
+from tests.helpers import ALEMBIC
 
 
 @pytest.fixture(scope="session")
 def engine() -> Iterator[Engine]:
-    command.upgrade(Config(Path(__file__).parents[1] / "alembic.ini"), "head")
+    command.upgrade(ALEMBIC, "head")
     engine = create_engine(os.environ["DATABASE_URL"])
     yield engine
     engine.dispose()

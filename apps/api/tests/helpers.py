@@ -1,5 +1,7 @@
 import asyncio
+from pathlib import Path
 
+from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -7,6 +9,7 @@ from order_agent.models import Role, User
 from order_agent.security import hash_password
 
 PASSWORD = "a-long-enough-password"
+ALEMBIC = Config(Path(__file__).parents[1] / "alembic.ini")
 
 
 def add_user(

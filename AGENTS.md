@@ -10,8 +10,7 @@ sales orders in the distributor's ERP, and a person approves each one first.
 
 ## Before you say it is done
 
-1. **Take the second step.** `make check` does not notice when it is missing, but CI
-   fails:
+1. **Take the second step.** `make check` fails without it:
    - A route or schema in the API: run `make types` from the root and keep the new
      `apps/web/src/lib/api-schema.ts`.
    - A model in `models.py`: in `apps/api`, run

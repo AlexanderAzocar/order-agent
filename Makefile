@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup database dev dev-web dev-api types fmt lint test check check-web check-api e2e
+.PHONY: help setup database dev dev-web dev-api openapi types fmt lint test check check-web check-api e2e
 
 help: ## List the commands
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 10
@@ -21,8 +21,10 @@ dev-web:
 dev-api:
 	cd apps/api && uv run uvicorn order_agent.main:app --reload --reload-dir src --port 8000
 
-types: ## Regenerate the web's types after changing the API
+openapi:
 	cd apps/api && uv run python -c 'import json; from order_agent.main import app; print(json.dumps(app.openapi()))' > ../web/openapi.json
+
+types: openapi ## Regenerate the web's types after changing the API
 	cd apps/web && pnpm types
 
 fmt: ## Format both apps
@@ -40,7 +42,8 @@ test: database ## Run the tests of both apps
 check: database ## All of the above plus the build, without changing any file
 	@$(MAKE) --no-print-directory -j2 check-web check-api
 
-check-web:
+check-web: openapi
+	@cd apps/web && pnpm types --check || { echo 'The API changed: run `make types`.'; exit 1; }
 	cd apps/web && pnpm verify
 
 check-api:

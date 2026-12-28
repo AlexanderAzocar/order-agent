@@ -19,7 +19,7 @@ description: Find why a check, test, build or CI run fails in this repository an
 3. **Fix the cause.** The usual ones here:
    - Format: `make fmt`.
    - `api-schema.ts` is out of date: `make types`.
-   - `alembic check` fails: a model changed without its migration.
+   - `test_migrations.py` fails: a model changed without its migration.
    - The database is unavailable: `make database`, with Docker running.
    - It fails at random, or a port is taken: another worktree is running the checks.
    - A vulnerable dependency: use `audit-security`.

@@ -9,7 +9,7 @@ Set the project up with [`make setup`](README.md#run-it) first.
 3. Run `make check`. If you touched sign-in or a whole journey, also `make e2e`.
 4. Open a pull request. CI runs the same checks.
 
-Some changes need a second step, and CI fails without it:
+Some changes need a second step, and `make check` fails without it:
 
 | You changed                  | Then                                                                                              |
 | ---------------------------- | ------------------------------------------------------------------------------------------------- |
