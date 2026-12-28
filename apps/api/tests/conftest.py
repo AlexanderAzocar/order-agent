@@ -4,7 +4,7 @@ from pathlib import Path
 
 # Before any import that reads the settings, and ahead of the local .env file.
 os.environ["DATABASE_URL"] = (
-    "postgresql+psycopg://pedidos:pedidos@localhost:5434/api_test"
+    "postgresql+psycopg://orders:orders@localhost:5434/api_test"
 )
 os.environ["COOKIE_SECURE"] = "true"
 
