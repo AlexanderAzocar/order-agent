@@ -4,8 +4,8 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import Connection
 
-from order_agent import models  # noqa: F401  # registers the tables in Base
-from order_agent.db import Base, get_engine
+from order_agent.adapters.postgres.database import get_engine
+from order_agent.adapters.postgres.tables import Base
 
 if context.config.config_file_name is not None:
     fileConfig(context.config.config_file_name, disable_existing_loggers=False)

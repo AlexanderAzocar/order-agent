@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from order_agent.models import UserSession
+from order_agent.adapters.postgres.tables import SessionRow
 from tests.helpers import PASSWORD, add_user, sign_in
 
 
@@ -27,7 +27,7 @@ def test_the_database_never_stores_the_token(client: TestClient, db: Session) ->
     add_user(db, "ana@example.com")
     sign_in(client, "ana@example.com")
 
-    stored = db.scalars(select(UserSession.token_hash)).one()
+    stored = db.scalars(select(SessionRow.token_hash)).one()
 
     assert stored != client.cookies["session"]
 
@@ -71,7 +71,7 @@ def test_an_expired_session_does_not_count(client: TestClient, db: Session) -> N
     add_user(db, "ana@example.com")
     sign_in(client, "ana@example.com")
     db.execute(
-        update(UserSession).values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+        update(SessionRow).values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
     )
     db.commit()
 

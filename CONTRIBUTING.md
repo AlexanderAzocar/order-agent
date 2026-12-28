@@ -9,12 +9,12 @@ Set the project up with [`make setup`](README.md#run-it) first.
 3. Run `make check`. If you touched sign-in or a whole journey, also `make e2e`.
 4. Open a pull request. CI runs the same checks.
 
-Some changes need a second step, and CI fails without it:
+Some changes need a second step, and `make check` fails without it:
 
 | You changed                  | Then                                                                                              |
 | ---------------------------- | ------------------------------------------------------------------------------------------------- |
 | A route or schema in the API | `make types`, and commit `apps/web/src/lib/api-schema.ts`                                         |
-| A model in `models.py`       | `uv run alembic revision --autogenerate -m "what changed"` in `apps/api`, then read the migration |
+| A table in `tables.py`       | `uv run alembic revision --autogenerate -m "what changed"` in `apps/api`, then read the migration |
 
 ## Commits and pull requests
 
@@ -33,9 +33,12 @@ fix(api): keep the session when the password is wrong
 
 ## Worktrees
 
-A new worktree has no `.env` and no dependencies: run `make setup` in it. Every
-worktree shares the same Postgres, test databases and ports, so only one at a time can
-run `make dev`, `make test`, `make check` or `make e2e`.
+Run `make setup` in a new worktree. It installs the dependencies and gives it its own
+Postgres and ports, so several can run `make dev`, `make check` or `make e2e` at once.
+Its `.env` says which ones.
+
+Before removing a worktree, run `docker compose down --volumes` in it to delete its
+database. Never run that in the main checkout: it deletes the one you work with.
 
 ## Never commit
 
@@ -44,10 +47,14 @@ run `make dev`, `make test`, `make check` or `make e2e`.
 
 ## Working with an agent
 
-These skills follow the rules above in Claude Code and Codex:
+Claude Code (2.1.277 or later) and Codex read the `AGENTS.md` files. Do not add a
+`CLAUDE.md`: Claude Code would read it instead of them.
+
+These skills follow the rules above in both:
 
 | Skill            | What it does                                         |
 | ---------------- | ---------------------------------------------------- |
+| `delegate-task`  | Writes a spec and hands it to an agent in a worktree |
 | `commit-changes` | Splits the work into commits and writes the messages |
 | `review-changes` | Reviews the branch before anyone else has to         |
 | `open-pr`        | Pushes the branch and opens the pull request         |

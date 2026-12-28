@@ -13,7 +13,8 @@ def test_healthy_when_the_database_answers(client: TestClient) -> None:
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    version = client.get("/openapi.json").json()["info"]["version"]
+    assert response.json() == {"status": "ok", "version": version}
 
 
 @pytest.mark.usefixtures("unreachable_database")

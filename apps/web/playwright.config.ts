@@ -1,11 +1,22 @@
+import { existsSync } from 'node:fs'
+import { loadEnvFile } from 'node:process'
+
 import { defineConfig, devices } from '@playwright/test'
+
+// Only a worktree has this file, with its own ports.
+if (existsSync('../../.env')) loadEnvFile('../../.env')
+const {
+  DB_PORT = '5434',
+  E2E_API_PORT = '8211',
+  E2E_WEB_PORT = '3211',
+} = process.env
 
 /**
  * A real browser against the real web, API and database. Everything runs on its
  * own ports and database, so it works while `make dev` is up.
  */
-const WEB = 'http://localhost:3211'
-const API = 'http://localhost:8211'
+const WEB = `http://localhost:${E2E_WEB_PORT}`
+const API = `http://localhost:${E2E_API_PORT}`
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -24,18 +35,17 @@ export default defineConfig({
         'uv run alembic downgrade base',
         'uv run alembic upgrade head',
         'uv run python -m order_agent.seed',
-        'uv run uvicorn order_agent.main:app --port 8211',
+        `uv run uvicorn order_agent.main:app --port ${E2E_API_PORT}`,
       ].join(' && '),
       url: `${API}/health`,
       env: {
-        DATABASE_URL:
-          'postgresql+psycopg://orders:orders@localhost:5434/api_e2e',
+        DATABASE_URL: `postgresql+psycopg://orders:orders@localhost:${DB_PORT}/api_e2e`,
         COOKIE_SECURE: 'false',
       },
     },
     {
       // Vite refuses a second server for the same project without the flag.
-      command: 'pnpm exec vite dev --port 3211 --bypass-lock',
+      command: `pnpm exec vite dev --port ${E2E_WEB_PORT} --bypass-lock`,
       url: `${WEB}/login`,
       env: { API_URL: API },
     },
