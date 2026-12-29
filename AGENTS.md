@@ -14,7 +14,8 @@ sales orders in the distributor's ERP, and a person approves each one first.
    - A route or schema in the API: run `make types` from the root and keep the new
      `apps/web/src/lib/api-schema.ts`.
    - A table in `tables.py`: in `apps/api`, run
-     `uv run alembic revision --autogenerate -m "what changed"` and read the migration.
+     `uv run alembic revision --autogenerate --rev-id <0004> -m "what changed"`, with the
+     number that follows the last one, and read the migration.
 2. **Add a test** that fails without the change.
 3. **Run `make check`** from the root. If you touched sign-in or a whole journey, also
    `make e2e`.

@@ -10,8 +10,8 @@ Read it first: this skill only covers how to get there.
 
 1. **Look at everything.** `git status --short`, `git diff` and `git diff --staged`.
    If the user already staged something, commit only that.
-2. **Check the branch.** On `main`, create one first (`feat/…`, `fix/…`), unless the
-   repository has no commits yet or the user asked for `main`.
+2. **Check the branch.** On `main`, create one first (`feat/…`, `fix/…`), unless the user
+   asked for `main`.
 3. **Stop on anything that must not be published:** `.env` files, keys, tokens, or
    orders and customers that look real. Name the file and ask. Never print the value.
 4. **Group by reason.** One commit is one change someone could revert alone. A test

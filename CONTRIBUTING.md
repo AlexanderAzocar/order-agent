@@ -11,10 +11,10 @@ Set the project up with [`make setup`](README.md#run-it) first.
 
 Some changes need a second step, and `make check` fails without it:
 
-| You changed                  | Then                                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------------------- |
-| A route or schema in the API | `make types`, and commit `apps/web/src/lib/api-schema.ts`                                         |
-| A table in `tables.py`       | `uv run alembic revision --autogenerate -m "what changed"` in `apps/api`, then read the migration |
+| You changed                  | Then                                                                                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A route or schema in the API | `make types`, and commit `apps/web/src/lib/api-schema.ts`                                                                                                    |
+| A table in `tables.py`       | `uv run alembic revision --autogenerate --rev-id <0004> -m "what changed"` in `apps/api`, with the number that follows the last one, then read the migration |
 
 ## Commits and pull requests
 
@@ -41,7 +41,8 @@ Open each one in its own browser profile or private window. Browsers share the c
 `localhost` between ports, so with two in the same one, the second page does not load.
 
 Before removing a worktree, run `docker compose down --volumes` in it to delete its
-database. Never run that in the main checkout: it deletes the one you work with.
+database. Never run that in the main checkout, or in a worktree without its `.env`: it
+deletes the one you work with.
 
 ## Never commit
 
@@ -69,3 +70,6 @@ These skills follow the rules above in both:
 | `open-pr`                 | Pushes the branch and opens the pull request         |
 | `repair-build`            | Finds why a check fails and fixes the cause          |
 | `audit-security`          | Looks for vulnerable dependencies and leaked secrets |
+
+When an agent gets something wrong while using one, add it to the *Gotchas* of that skill.
+Leave out what it can already see in the code.
