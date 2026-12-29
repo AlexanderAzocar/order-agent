@@ -75,6 +75,13 @@ def _nothing_cached() -> None:
 
 
 @pytest.fixture
+def unreachable_database(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ask for it with `usefixtures`: `client` reads the settings when it starts."""
+    # Port 1 refuses the connection at once, so the test does not wait.
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://x:x@localhost:1/x")
+
+
+@pytest.fixture
 def client(identities: ClerkIdentities) -> Iterator[TestClient]:
     app.dependency_overrides[get_identities] = lambda: identities
     with TestClient(app) as test_client:

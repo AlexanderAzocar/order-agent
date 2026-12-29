@@ -64,16 +64,19 @@ class UserRepository(Protocol):
         """Raises `ConflictError` if someone already uses the email."""
         ...
 
-    async def update(self, user: User) -> None: ...
+    async def update(self, user: User) -> None:
+        """Raises `ConflictError` if someone already uses the email."""
+        ...
 
 
 class Storage(Protocol):
-    """Where the data lives. Nothing is saved until `commit`."""
+    """Where the data lives. Nothing is saved until `commit`.
+
+    Every method raises `UnavailableError` if it does not answer.
+    """
 
     users: UserRepository
 
     async def commit(self) -> None: ...
 
-    async def ping(self) -> None:
-        """Raises `UnavailableError` if it does not answer."""
-        ...
+    async def ping(self) -> None: ...

@@ -12,6 +12,7 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "pydantic[email]>=2.14.4",
     "sqlalchemy[asyncio]>=2.1.10",
+    "structlog>=26.1.0",
     "svix>=2.11.2",
     "uvicorn[standard]>=0.58.0",
 ]

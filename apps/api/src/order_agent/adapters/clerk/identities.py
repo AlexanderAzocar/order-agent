@@ -1,7 +1,6 @@
 """The `Identities` port, kept in Clerk."""
 
 import json
-import logging
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 
@@ -20,8 +19,6 @@ from order_agent.domain.errors import (
     UnauthorizedError,
     UnavailableError,
 )
-
-logger = logging.getLogger(__name__)
 
 # The token may be fine: it is Clerk, or our key, that failed.
 CANNOT_VERIFY = {
@@ -64,8 +61,11 @@ class ClerkIdentities:
         if state.is_signed_in and state.payload:
             return str(state.payload["sub"])
         if state.reason in CANNOT_VERIFY:
-            logger.error("Clerk could not verify a session: %s", state.message)
-            raise UnavailableError("Sign-in is not available. Try again in a moment.")
+            failure = UnavailableError(
+                "Sign-in is not available. Try again in a moment."
+            )
+            failure.add_note(f"Clerk could not verify a session: {state.message}")
+            raise failure
         return None
 
     async def find_email(self, identity_id: str) -> str | None:
@@ -96,8 +96,9 @@ class ClerkIdentities:
         self, headers: Mapping[str, str], body: bytes
     ) -> AccountNotice | None:
         if not self._webhook_secret:
-            logger.error("A webhook arrived, and CLERK_WEBHOOK_SIGNING_SECRET is empty")
-            raise UnavailableError("Webhooks are not configured")
+            failure = UnavailableError("Webhooks are not configured")
+            failure.add_note("CLERK_WEBHOOK_SIGNING_SECRET is empty")
+            raise failure
         try:
             Webhook(self._webhook_secret).verify(body, dict(headers))
         except WebhookVerificationError as error:
@@ -140,13 +141,11 @@ def _clerk_failures() -> Iterator[None]:
     try:
         yield
     except models.ClerkErrors as error:
-        logger.warning("Clerk refused a request: %s", error)
         if error.status_code == 422:
             reason = error.data.errors[0].long_message
             raise ConflictError(reason) from error
         raise UnavailableError("Clerk refused the request") from error
     except (models.ClerkBaseError, models.NoResponseError, httpx.HTTPError) as error:
-        logger.exception("Clerk does not answer")
         raise UnavailableError(
             "Sign-in is not available. Try again in a moment."
         ) from error

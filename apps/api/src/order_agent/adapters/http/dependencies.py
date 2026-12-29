@@ -3,11 +3,12 @@
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from order_agent.application import auth
 from order_agent.application.ports import Identities, Storage
+from order_agent.domain.errors import ForbiddenError
 from order_agent.domain.users import Role, User
 from order_agent.wiring import get_identities, open_storage
 
@@ -38,7 +39,7 @@ CurrentUser = Annotated[User, Depends(current_user)]
 
 async def require_admin(user: CurrentUser) -> User:
     if user.role is not Role.ADMIN:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only an admin can do this")
+        raise ForbiddenError("Only an admin can do this")
     return user
 
 

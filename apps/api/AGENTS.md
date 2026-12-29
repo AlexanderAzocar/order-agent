@@ -13,6 +13,7 @@ src/order_agent/
     postgres/         What goes out: tables.py and storage.py, which implements the port
     clerk/            Who a person is: their session, invitations and account changes
   wiring.py           Picks the adapter for each port
+  logs.py             How the logs look, and the one place that writes an error
   main.py             Starts the API and joins the routes
   make_admin.py       From a terminal: the first admin, or when none is left
 ```
@@ -25,6 +26,9 @@ src/order_agent/
   and the `commit` go in `application`.
 - **Rules raise an error from `domain/errors.py`**, never an `HTTPException`.
   `http/errors.py` gives each one its status.
+- **Errors rise, and are logged once.** A layer lets an error pass or turns it into ours
+  with `raise … from error`. What only we should read goes in `error.add_note`. Never catch
+  one to log it: `log_error` does it where the error stops, with the layer it came from.
 - **Clerk says who someone is; `User` says what they may do.** Roles and access never go in
   Clerk. A person is linked to their `User` once, by verified email, the first time.
   Later changes to their account arrive at `http/routes/webhooks.py`.
