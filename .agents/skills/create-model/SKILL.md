@@ -17,9 +17,10 @@ The port in `application/ports.py` says what to build. If it is not there, start
    `StrEnum`. What must be unique is `unique=True` here: only the database can promise it
    when two requests arrive together.
 2. **Write the repository** in `adapters/postgres/storage.py`, like `PostgresUsers`, and add
-   it to `PostgresStorage`. It takes and returns entities, never a `Row`. `add` turns an
-   `IntegrityError` into a `ConflictError`. A database that does not answer is already
-   turned into our error by `postgres_failures`.
+   it to `PostgresStorage`. It takes and returns entities, never a `Row`. Wrap `add` and
+   `update` in `_taken`, with the name of the constraint, so that only a value that is taken
+   is a `ConflictError`: any other `IntegrityError` is a bug and has to rise as one. A
+   database that does not answer is already our error, thanks to `postgres_failures`.
 3. **For a new field, change every place that lists them:** the table, `_to_<thing>`, `add`
    and `update`. If you forget one, nothing fails and the value is lost.
 4. **Create the migration** from `apps/api`, with the number that follows the last one:
@@ -42,8 +43,9 @@ The port in `application/ports.py` says what to build. If it is not there, start
    Never edit a migration that is already in `main`: add another one.
 6. **Empty the new table in the `db` fixture** of `tests/conftest.py`, before the tables it
    points to. Otherwise one test sees the rows of another.
-7. **Test the round trip** with `create-integration-test`: save an entity with every field filled in, read it again and
-   compare them. Then the same after an `update` that changes them.
+7. **Test the round trip** with `create-integration-test`: save an entity with every field
+   filled in, read it again and compare them. Then the same after an `update` that changes
+   them.
 
 Finish with `uv run alembic upgrade head` and `make check` from the root.
 

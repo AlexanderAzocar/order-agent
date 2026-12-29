@@ -17,7 +17,7 @@ It goes in `apps/api/tests/test_<things>.py`.
    | ----------------------------- | ---------------------------------------------------- |
    | A route, or its use case      | `client`, like `test_users.py`                       |
    | A use case without a route    | `asyncio.run`, like `test_make_admin.py`             |
-   | A repository                  | `open_storage()`: save in one, read in another       |
+   | A repository                  | `open_storage()`, like `test_storage.py`             |
 2. **Write three parts with one blank line between them**, without `# Arrange` comments:
    - **Arrange:** the rows with `db` and `tests/helpers.py`, and what Clerk will answer.
    - **Act:** one request, the one in the name.

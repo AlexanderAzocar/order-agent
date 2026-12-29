@@ -64,7 +64,9 @@ class UserRepository(Protocol):
         """Raises `ConflictError` if someone already uses the email."""
         ...
 
-    async def update(self, user: User) -> None: ...
+    async def update(self, user: User) -> None:
+        """Raises `ConflictError` if someone already uses the email."""
+        ...
 
 
 class Storage(Protocol):
