@@ -116,3 +116,15 @@ def test_an_unexpected_error_is_left_for_uvicorn_to_log(
     [line] = logs()
     assert (line["level"], line["layer"]) == ("error", "application")
     assert "RuntimeError: A bug" in line["exception"]
+
+
+def test_uvicorn_can_still_run_without_its_access_log(
+    monkeypatch: pytest.MonkeyPatch, logs: Logs
+) -> None:
+    access = logging.getLogger("uvicorn.access")
+    monkeypatch.setattr(access, "handlers", [])
+    monkeypatch.setattr(access, "propagate", False)  # What `--no-access-log` does.
+
+    configure_logs()
+
+    assert not access.hasHandlers()

@@ -58,8 +58,10 @@ def configure_logs(output: TextIO = sys.stderr) -> None:
     logging.getLogger("order_agent").setLevel(logging.INFO)
     # It brings its own format, and would write each line twice.
     for name in ("uvicorn", "uvicorn.access"):
-        logging.getLogger(name).handlers.clear()
-        logging.getLogger(name).propagate = True
+        logger = logging.getLogger(name)
+        if logger.handlers:  # Without them it was told not to write: `--no-access-log`.
+            logger.handlers.clear()
+            logger.propagate = True
 
 
 def log_error(error: DomainError) -> None:
