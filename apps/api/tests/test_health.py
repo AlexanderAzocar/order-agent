@@ -2,12 +2,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 
-@pytest.fixture
-def unreachable_database(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Port 1 refuses the connection at once, so the test does not wait.
-    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://x:x@localhost:1/x")
-
-
 @pytest.mark.usefixtures("engine")
 def test_healthy_when_the_database_answers(client: TestClient) -> None:
     response = client.get("/health")

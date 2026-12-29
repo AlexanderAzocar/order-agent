@@ -1,10 +1,12 @@
 """The `Storage` port, kept in Postgres."""
 
-import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
 from uuid import UUID
 
 from sqlalchemy import select, text, update
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, InterfaceError, OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from order_agent.adapters.postgres.tables import UserRow
@@ -12,7 +14,14 @@ from order_agent.application.ports import UserRepository
 from order_agent.domain.errors import ConflictError, UnavailableError
 from order_agent.domain.users import User
 
-logger = logging.getLogger(__name__)
+
+@contextmanager
+def postgres_failures() -> Iterator[None]:
+    """Turn a database that does not answer into our error. Any other is a bug."""
+    try:
+        yield
+    except (OperationalError, InterfaceError, PoolTimeoutError) as error:
+        raise UnavailableError("Database unavailable") from error
 
 
 def _to_user(row: UserRow) -> User:
@@ -91,8 +100,4 @@ class PostgresStorage:
         await self._session.commit()
 
     async def ping(self) -> None:
-        try:
-            await self._session.execute(text("SELECT 1"))
-        except SQLAlchemyError as error:
-            logger.exception("The database does not answer")
-            raise UnavailableError("Database unavailable") from error
+        await self._session.execute(text("SELECT 1"))

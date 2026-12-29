@@ -8,15 +8,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from order_agent.adapters.clerk.identities import ClerkIdentities
 from order_agent.adapters.postgres.database import get_engine
-from order_agent.adapters.postgres.storage import PostgresStorage
+from order_agent.adapters.postgres.storage import PostgresStorage, postgres_failures
 from order_agent.application.ports import Storage
 from order_agent.config import get_settings
 
 
 @asynccontextmanager
 async def open_storage() -> AsyncIterator[Storage]:
-    async with AsyncSession(get_engine()) as session:
-        yield PostgresStorage(session)
+    with postgres_failures():
+        async with AsyncSession(get_engine()) as session:
+            yield PostgresStorage(session)
 
 
 @lru_cache

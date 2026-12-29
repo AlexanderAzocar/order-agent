@@ -68,12 +68,13 @@ class UserRepository(Protocol):
 
 
 class Storage(Protocol):
-    """Where the data lives. Nothing is saved until `commit`."""
+    """Where the data lives. Nothing is saved until `commit`.
+
+    Every method raises `UnavailableError` if it does not answer.
+    """
 
     users: UserRepository
 
     async def commit(self) -> None: ...
 
-    async def ping(self) -> None:
-        """Raises `UnavailableError` if it does not answer."""
-        ...
+    async def ping(self) -> None: ...

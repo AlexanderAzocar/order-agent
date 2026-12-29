@@ -9,6 +9,7 @@ from order_agent.domain.errors import (
     UnauthorizedError,
     UnavailableError,
 )
+from order_agent.logs import log_error
 
 STATUS_CODES: dict[type[DomainError], int] = {
     UnauthorizedError: status.HTTP_401_UNAUTHORIZED,
@@ -20,5 +21,6 @@ STATUS_CODES: dict[type[DomainError], int] = {
 
 
 async def domain_error(_: Request, error: DomainError) -> JSONResponse:
+    log_error(error)
     code = STATUS_CODES.get(type(error), status.HTTP_400_BAD_REQUEST)
     return JSONResponse({"detail": str(error)}, code)

@@ -10,5 +10,7 @@ def get_engine() -> AsyncEngine:
     return create_async_engine(
         str(get_settings().database_url),
         pool_pre_ping=True,
+        # Its errors end in the log, and the values are emails and names.
+        hide_parameters=True,
         connect_args={"connect_timeout": 5},
     )

@@ -12,6 +12,7 @@ from order_agent.adapters.http.schemas import UserInvite
 from order_agent.application import users
 from order_agent.domain.errors import DomainError
 from order_agent.domain.users import Role
+from order_agent.logs import configure_logs, log_error
 from order_agent.wiring import close_connections, get_identities, open_storage
 
 
@@ -24,6 +25,8 @@ async def main(email: str, name: str) -> None:
                 storage, get_identities(), email=data.email, name=data.name
             )
     except (DomainError, ValidationError) as error:
+        if isinstance(error, DomainError):
+            log_error(error)
         raise SystemExit(str(error)) from error
     finally:
         await close_connections()
@@ -35,6 +38,7 @@ async def main(email: str, name: str) -> None:
 
 
 if __name__ == "__main__":
+    configure_logs()
     parser = argparse.ArgumentParser(prog="python -m order_agent.make_admin")
     parser.add_argument("email")
     parser.add_argument("name", help="ignored if they already use the site")
