@@ -8,13 +8,13 @@ description: Review the current branch or uncommitted work against this reposito
 Look for what would hurt someone if it were merged. Linters already cover style.
 
 1. **Get the diff.** `git diff origin/main...HEAD` plus `git diff HEAD`, and the new files
-   in `git status --short`, which no `git diff` shows. Without a remote, use `main`. Read
-   each changed file whole, and who calls what changed.
+   in `git status --short -uall`, which no `git diff` shows. Without a remote, use `main`.
+   Read each changed file whole, and who calls what changed.
 2. **Look for bugs first:** wrong results, unhandled failures, races, lost data.
 3. **Then this project's rules:**
    - Every API route asks for `CurrentUser` or `CurrentAdmin`, whichever it needs. Only
-     `/health` and the webhook, which checks a signature, are open. Hiding a button protects
-     nothing.
+     `/health`, the webhook, which checks a signature, and FastAPI's own `/docs`, `/redoc`
+     and `/openapi.json` are open. Hiding a button protects nothing.
    - A response only returns the fields of its `response_model`.
    - An API change comes with a new `api-schema.ts`; a model change, with a migration
      that also goes back.

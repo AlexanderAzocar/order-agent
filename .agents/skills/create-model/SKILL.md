@@ -37,4 +37,7 @@ uv run ruff check --fix migrations && uv run ruff format migrations
   `tests/conftest.py`, before the ones it points to.
 - **Never edit a migration that is already in `main`:** the databases that ran it would not
   get the change. Add another one.
+- **A new column that cannot be empty needs a `server_default`** for the rows that exist.
+  The test of the migrations only has rows in `users`: in another table, it would fail in
+  production.
 - `downgrade` must also work with rows that use what is new.

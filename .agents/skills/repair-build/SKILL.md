@@ -16,7 +16,7 @@ description: Find why a check, test, build or CI run fails in this repository an
    | `api`     | `make check-api`                                                           |
    | `e2e`     | `make e2e`                                                                 |
    | `images`  | `docker build apps/api` and `docker build apps/web`. CI also starts both   |
-   | `secrets` | `gitleaks git . --redact`                                                  |
+   | `secrets` | `gitleaks git . --redact`, or its Docker image in `ci.yml`                 |
 
 3. **Fix the cause.** The usual ones here:
    - Format: `make fmt`.

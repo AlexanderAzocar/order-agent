@@ -42,7 +42,8 @@ description: Hand a task of this repository to another agent, with a written spe
 When the branch is merged or dropped, ask before deleting the worktree. Then, from the root:
 
 ```bash
-# Keep the `cd`: in the main checkout, this deletes the database the user works with.
-(cd .claude/worktrees/<name> && docker compose down --volumes)
+# Without the name that `make setup` writes in `.env`, this deletes the main database.
+(cd .claude/worktrees/<name> && grep -q '^COMPOSE_PROJECT_NAME=order-agent-' .env &&
+  docker compose down --volumes)
 git worktree remove .claude/worktrees/<name>
 ```

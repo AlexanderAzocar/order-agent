@@ -15,6 +15,8 @@ description: Check this repository for vulnerable dependencies and leaked secret
    gitleaks dir . --redact                                 # also ignored files, like .env
    ```
 
+   If `gitleaks` is not installed, use the Docker image in `.github/workflows/ci.yml`.
+
 2. **Decide if it matters here.** Say which package brings it, whether it runs in
    production, and whether our code reaches the vulnerable part.
 3. **Fix with the smallest step that works:**
