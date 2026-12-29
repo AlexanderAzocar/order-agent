@@ -11,8 +11,8 @@ Title rules are in [CONTRIBUTING.md](../../../CONTRIBUTING.md#commits-and-pull-r
    belongs here; if so, commit it with `commit-changes`. Never open one from `main`.
 2. **Read the whole branch**, not only the last commit:
    `git fetch origin`, `git log origin/main..HEAD` and `git diff origin/main...HEAD`.
-3. **Run `make check`**, and `make e2e` if a journey changed. If it fails, stop and
-   use `repair-build`.
+3. **Run `make check`**, and `make e2e` if the branch touched sign-in or a whole journey.
+   If it fails, stop and use `repair-build`.
 4. **Write the body** from [the template](../../../.github/pull_request_template.md)
    into a temporary file. Start with what changes for the person using it. Only
    describe checks you ran, with what you saw. Delete empty sections.

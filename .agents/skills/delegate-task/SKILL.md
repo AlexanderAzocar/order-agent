@@ -19,7 +19,7 @@ description: Hand a task of this repository to another agent, with a written spe
 
    ```bash
    git fetch origin
-   git worktree add .claude/worktrees/<name> -b feat/<name> origin/main
+   git worktree add .claude/worktrees/<name> -b <type>/<name> origin/main
    cp <spec> .claude/worktrees/<name>/.spec.md
    cd .claude/worktrees/<name> && make setup
    ```
@@ -39,5 +39,10 @@ description: Hand a task of this repository to another agent, with a written spe
    spec, what the review found, and the path of the worktree. Commit with
    `commit-changes` and publish with `open-pr` only when the user asks.
 
-When the branch is merged or dropped, ask before deleting the worktree. Then, inside it,
-`docker compose down --volumes`, and from the root `git worktree remove`.
+When the branch is merged or dropped, ask before deleting the worktree. Then, from the root:
+
+```bash
+# Keep the `cd`: in the main checkout, this deletes the database the user works with.
+(cd .claude/worktrees/<name> && docker compose down --volumes)
+git worktree remove .claude/worktrees/<name>
+```
