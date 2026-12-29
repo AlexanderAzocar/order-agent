@@ -55,11 +55,17 @@ Claude Code (2.1.277 or later) and Codex read the `AGENTS.md` files. Do not add 
 
 These skills follow the rules above in both:
 
-| Skill            | What it does                                         |
-| ---------------- | ---------------------------------------------------- |
-| `delegate-task`  | Writes a spec and hands it to an agent in a worktree |
-| `commit-changes` | Splits the work into commits and writes the messages |
-| `review-changes` | Reviews the branch before anyone else has to         |
-| `open-pr`        | Pushes the branch and opens the pull request         |
-| `repair-build`   | Finds why a check fails and fixes the cause          |
-| `audit-security` | Looks for vulnerable dependencies and leaked secrets |
+| Skill                     | What it does                                         |
+| ------------------------- | ---------------------------------------------------- |
+| `delegate-task`           | Writes a spec and hands it to an agent in a worktree |
+| `create-entity`           | API: the rules about one thing                       |
+| `create-use-case`         | API: the steps of one action, and the ports it needs |
+| `create-model`            | API: the table, its migration and its repository     |
+| `create-controller`       | API: the route, its schemas and who may use it       |
+| `create-unit-test`        | API: one rule alone, in plain Python                 |
+| `create-integration-test` | API: the layers together, with the real Postgres     |
+| `commit-changes`          | Splits the work into commits and writes the messages |
+| `review-changes`          | Reviews the branch before anyone else has to         |
+| `open-pr`                 | Pushes the branch and opens the pull request         |
+| `repair-build`            | Finds why a check fails and fixes the cause          |
+| `audit-security`          | Looks for vulnerable dependencies and leaked secrets |
