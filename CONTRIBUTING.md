@@ -11,10 +11,10 @@ Set the project up with [`make setup`](README.md#run-it) first.
 
 Some changes need a second step, and `make check` fails without it:
 
-| You changed                  | Then                                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------------------- |
-| A route or schema in the API | `make types`, and commit `apps/web/src/lib/api-schema.ts`                                         |
-| A table in `tables.py`       | `uv run alembic revision --autogenerate -m "what changed"` in `apps/api`, then read the migration |
+| You changed                  | Then                                                                                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A route or schema in the API | `make types`, and commit `apps/web/src/lib/api-schema.ts`                                                                                                    |
+| A table in `tables.py`       | `uv run alembic revision --autogenerate --rev-id <0004> -m "what changed"` in `apps/api`, with the number that follows the last one, then read the migration |
 
 ## Commits and pull requests
 

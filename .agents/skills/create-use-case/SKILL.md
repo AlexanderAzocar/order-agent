@@ -22,5 +22,5 @@ if it is allowed. It knows nothing about SQL, HTTP or Clerk.
 - Call the outside system before the `commit`, so that if it fails nothing is saved either.
 - An `if` that decides what is allowed belongs in the entity. One that only chooses the next
   step stays here.
-- After adding to a port, `mypy` fails in `wiring.py` until an adapter has it. It is right:
-  continue with `create-model`.
+- After adding to a port, `mypy` fails until its adapter has it. It is right: add it there,
+  with `create-model` if the port is `Storage` or one of its repositories.
