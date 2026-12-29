@@ -69,3 +69,6 @@ These skills follow the rules above in both:
 | `open-pr`                 | Pushes the branch and opens the pull request         |
 | `repair-build`            | Finds why a check fails and fixes the cause          |
 | `audit-security`          | Looks for vulnerable dependencies and leaked secrets |
+
+When an agent gets something wrong while using one, add it to the *Gotchas* of that skill.
+Leave out what it can already see in the code.

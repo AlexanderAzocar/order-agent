@@ -5,26 +5,21 @@ description: Create or change an entity of the API, the plain Python class in do
 
 # Create an entity
 
-**Its job: decide what is allowed for one thing.** It does not save, search, call another
-system or know that HTTP exists. That is why a rule can be read and tested alone.
+**Its job: decide what is allowed for one thing**, like
+[`User`](../../../apps/api/src/order_agent/domain/users.py). It does not save, search or
+know that HTTP exists: that is for `create-use-case`, `create-model` and
+`create-controller`.
 
-Copy the style of [`domain/users.py`](../../../apps/api/src/order_agent/domain/users.py).
+- If the request leaves a rule open and the answer changes the code, ask.
+- A method checks the rule and changes the fields together, so nobody can do one without
+  the other.
+- Each rule gets its `create-unit-test`.
 
-1. **Agree on the rules first.** Say in one sentence each what may never happen. If the
-   request does not say it and the answer changes the code, ask.
-2. **Write the class** in `domain/<things>.py`: `@dataclass(kw_only=True)`, with its `id`
-   and `created_at` filled in by default. A closed list of values is a `StrEnum`.
-   Adding a value to one that is already saved also needs `create-model`.
-3. **Name each method after what happens**, like `change_access`, not `set_role`. It checks
-   the rule and then changes the fields, so nobody can do one without the other.
-4. **Say no with an error from `domain/errors.py`.** Its message is read by people. A new
-   kind of error also needs its line in `adapters/http/errors.py`: without it, the API
-   answers 400, even if it inherits from one that has it.
-5. **Take what the rule needs as an argument**, like `changed_by`. If it has to search, as
-   in "this email is taken", it is not a rule of one thing: leave it to `create-use-case`.
-6. **Test each rule** with `create-unit-test`, also when it says no.
+## Gotchas
 
-Import only Python itself and `order_agent.domain`; `tests/test_architecture.py` checks it.
-
-**Next:** `create-use-case`, for someone to be able to use it. If the user only asked for
-the entity, stop here and say that nothing saves it yet.
+- A new class in `domain/errors.py` answers 400 until it has its line in
+  `adapters/http/errors.py`, even if it inherits from one that has it.
+- A new value in a `StrEnum` that is already saved needs a migration, and no check says so:
+  see `create-model`.
+- "This email is taken" is not a rule of one thing, because it has to search. The database
+  promises it, not the entity.
