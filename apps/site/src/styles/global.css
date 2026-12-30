@@ -1,0 +1,413 @@
+@import 'tailwindcss';
+
+/* What each one is for is in DESIGN.md. */
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(oklch(0.965 0.006 255), oklch(0.18 0.02 265));
+  --ink: light-dark(oklch(0.18 0.015 265), oklch(0.96 0.005 255));
+  --soft: light-dark(oklch(0.44 0.02 265), oklch(0.76 0.015 255));
+  --hairline: light-dark(oklch(0.86 0.012 260), oklch(0.34 0.02 265));
+  --cobalt: light-dark(oklch(0.49 0.26 264), oklch(0.68 0.17 262));
+  --tomato: light-dark(oklch(0.62 0.22 28), oklch(0.71 0.18 28));
+  --emerald: light-dark(oklch(0.58 0.15 152), oklch(0.75 0.16 152));
+  --violet: light-dark(oklch(0.53 0.25 298), oklch(0.72 0.17 300));
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-ground: var(--ground);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-hairline: var(--hairline);
+  --color-cobalt: var(--cobalt);
+  --color-tomato: var(--tomato);
+  --color-emerald: var(--emerald);
+  --color-violet: var(--violet);
+  --font-display: var(--red-hat-display);
+  --font-sans: var(--red-hat-text);
+}
+
+@layer base {
+  html {
+    scroll-padding-block: 1rem;
+  }
+  body {
+    @apply bg-ground text-ink font-sans wrap-break-word antialiased;
+    @media (width < 20rem) {
+      hyphens: auto;
+    }
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display break-after-avoid text-balance;
+  }
+  p,
+  li {
+    @apply text-pretty;
+  }
+  a {
+    @apply decoration-cobalt underline decoration-2 underline-offset-4;
+  }
+  a:visited {
+    @apply decoration-soft;
+  }
+  a:hover {
+    @apply text-cobalt;
+  }
+  :focus-visible {
+    @apply outline-cobalt rounded-xs outline-3 outline-offset-4;
+  }
+  ::selection {
+    @apply bg-cobalt text-ground;
+  }
+}
+
+/* The map: the lane, then the main line, then the text. */
+@utility track {
+  --stroke: 4px;
+  --reach: 17px;
+  --bend: 15px;
+  --station: 18px;
+  --stop: 2.375rem; /* from the top of a step to the middle of its title */
+  display: grid;
+  grid-template-columns: var(--reach) var(--stroke) minmax(0, 1fr);
+
+  @variant lg {
+    --stroke: 0.5rem;
+    --reach: 8rem;
+    --bend: 4.5rem;
+    --station: 1.75rem;
+    --stop: 2.8125rem;
+  }
+}
+
+/* A lane leaves the main line under the station before, as a branch does, and joins it again
+   at the stop of its own step. --from is where the station before is, when it is not a step.
+   It grows with the text, whatever its length. */
+@utility lane {
+  margin-top: calc(var(--from, var(--stop)) + var(--station) * 1.5);
+  margin-bottom: calc(-1 * (var(--stop) + var(--stroke) / 2));
+  border: var(--stroke) solid currentColor;
+  border-right-width: 0;
+  border-radius: var(--bend) 0 0 var(--bend);
+  pointer-events: none;
+}
+
+@utility station {
+  z-index: 1;
+  align-self: start;
+  justify-self: center;
+  width: var(--station);
+  height: var(--station);
+  margin: calc(var(--stop) - var(--station) / 2) calc(var(--station) * -1) 0;
+  border: calc(var(--stroke) * 0.8) solid currentColor;
+  border-radius: 100vmax;
+  background: var(--ground);
+}
+
+/* A background that says something. Printing and high contrast remove the others. */
+@utility solid {
+  print-color-adjust: exact;
+  @media (forced-colors: active) {
+    background-color: CanvasText !important;
+  }
+}
+
+/* A train goes along its lane while the page moves, and gets to its station when the title
+   beside it is at a good height to read. The box is the middle of the stroke of `lane`. */
+@utility ride {
+  --inner: calc(var(--bend) - var(--stroke) / 2);
+  position: relative;
+  margin-top: calc(
+    var(--from, var(--stop)) + var(--station) * 1.5 + var(--stroke) / 2
+  );
+  margin-bottom: calc(-1 * var(--stop));
+  margin-left: calc(var(--stroke) / 2);
+  border-radius: var(--inner) 0 0 var(--inner);
+  view-timeline: --ride block;
+  view-timeline-inset: auto 40%;
+  pointer-events: none;
+}
+
+/* Without motion there is no train. Neither on a very tall screen, where the page ends
+   before the last ones arrive. */
+@utility train {
+  display: none;
+  @media screen and (prefers-reduced-motion: no-preference) and (height <= 100rem) {
+    @supports (
+      (animation-timeline: view()) and (animation-range: entry) and
+        (offset-path: border-box)
+    ) {
+      display: block;
+      position: absolute;
+      width: 1.875rem;
+      height: 1.125rem;
+      border: 3px solid var(--ground);
+      border-radius: 100vmax;
+      background: currentColor;
+      offset-path: border-box;
+      animation-name: ride;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --ride;
+      animation-range: entry-crossing 0% entry-crossing 100%;
+    }
+  }
+}
+
+/* The lines leave the first station when the page opens, and then they are drawn while the
+   page moves, and fade before the end of the screen. A browser without this, a very tall
+   screen, or a person who asked for less motion, sees them already drawn.
+   Do not use the `animation` shorthand: the minifier puts the timeline in it, and browsers
+   ignore the whole line. */
+@utility draw {
+  @media screen and (prefers-reduced-motion: no-preference) and (height <= 100rem) {
+    @supports ((animation-timeline: view()) and (animation-range: entry)) {
+      mask: linear-gradient(to top, transparent, #000 25vh) top no-repeat;
+      animation-name: draw, depart;
+      animation-duration: auto, 0.9s;
+      animation-timing-function: linear, cubic-bezier(0.16, 1, 0.3, 1);
+      animation-fill-mode: both;
+      animation-timeline: view(), auto;
+      animation-range:
+        entry-crossing 0% entry-crossing 100%,
+        normal;
+    }
+  }
+}
+
+/* A station grows for a moment when its train arrives. */
+@utility pulse {
+  @media screen and (prefers-reduced-motion: no-preference) and (width >= 64rem) {
+    @supports ((animation-timeline: view()) and (animation-range: entry)) {
+      animation-name: pulse;
+      animation-timing-function: ease-in-out;
+      animation-timeline: view(block auto 40%);
+      animation-range: entry-crossing 50% entry-crossing 300%;
+    }
+  }
+}
+
+/* Each row of a comparison moves once, just before its boxes enter the screen, and not with
+   the scroll: nobody finds it stopped at half of a result. A browser without this shows the
+   result from the start. */
+@utility seen {
+  /* 0px: without it, the scroll-padding of the page makes this late. */
+  timeline-trigger: --seen view(block 0px) entry var(--seen-from, 60%) exit 100%;
+  trigger-scope: --seen;
+}
+
+/* A week in which the harness changed. */
+@utility changed {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--ink);
+}
+
+/* The faults are marked one by one. */
+@utility mark {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    @supports (animation-trigger: --seen play-once) {
+      animation-name: mark;
+      animation-duration: 0.15s;
+      animation-delay: calc(0.2s + var(--i) * 0.07s);
+      animation-fill-mode: both;
+      animation-trigger: --seen play-once;
+    }
+  }
+}
+
+/* The start of the main line. It comes in from the right of the screen, goes down next to the
+   introduction and turns to the first station of the story. Three boxes with two borders. */
+@utility entry {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  > span {
+    position: absolute;
+    border: 0 solid var(--cobalt);
+  }
+  > :nth-child(1) {
+    inset: 0.5rem calc(50% - 50vw) 7.5rem calc(100% - var(--entry));
+    border-width: var(--stroke) 0 0 var(--stroke);
+    border-top-left-radius: var(--bend);
+  }
+  > :nth-child(2) {
+    right: calc(var(--entry) - var(--stroke));
+    bottom: 2.75rem;
+    left: calc(var(--reach) + 3rem);
+    height: 5rem;
+    border-width: 0 var(--stroke) var(--stroke) 0;
+    border-bottom-right-radius: var(--bend);
+  }
+  > :nth-child(3) {
+    bottom: -1.5rem;
+    left: var(--reach);
+    width: 3.25rem;
+    height: calc(4.25rem + var(--stroke));
+    border-width: var(--stroke) 0 0 var(--stroke);
+    border-top-left-radius: 3rem;
+  }
+  @media screen and (prefers-reduced-motion: no-preference) {
+    > span {
+      animation-duration: 0.45s;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+    }
+    > :nth-child(1) {
+      animation-name: enter;
+    }
+    > :nth-child(2) {
+      animation-name: enter-across;
+      animation-duration: 0.3s;
+      animation-delay: 0.45s;
+    }
+    > :nth-child(3) {
+      animation-name: enter-down;
+      animation-duration: 0.12s;
+      animation-delay: 0.75s;
+    }
+  }
+}
+
+/* The end of the main line: it turns, goes under the signature and leaves the screen. On a
+   phone the main line ended before, so this one crosses the whole screen. */
+@utility rail {
+  position: relative;
+  margin-top: -1px; /* over the main line, or a hairline shows between them */
+  margin-left: calc(50% - 50vw);
+  width: 100vw;
+  border: solid var(--cobalt);
+  border-width: 0 0 var(--stroke);
+
+  @variant lg {
+    margin-left: 0;
+    border-left-width: var(--stroke);
+    border-bottom-left-radius: 4.5rem;
+  }
+  @media screen and (prefers-reduced-motion: no-preference) {
+    @supports (animation-trigger: --seen play-once) {
+      animation-name: rail;
+      animation-duration: 0.9s;
+      animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+      animation-fill-mode: both;
+      animation-trigger: --seen play-once;
+    }
+  }
+}
+
+/* The last train. It rests before the end of the line. */
+@utility shuttle {
+  position: absolute;
+  bottom: calc(-0.5 * (var(--stroke) + 1.125rem));
+  left: 4.5rem;
+  width: 1.875rem;
+  height: 1.125rem;
+  border: 3px solid var(--ground);
+  border-radius: 100vmax;
+  background: var(--cobalt);
+  translate: min(56rem, 55vw) 0;
+  @media screen and (prefers-reduced-motion: no-preference) {
+    @supports (animation-trigger: --seen play-once) {
+      animation-name: shuttle;
+      animation-duration: 0.9s;
+      animation-delay: 0.1s;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.1, 1);
+      animation-fill-mode: both;
+      animation-trigger: --seen play-once;
+    }
+  }
+}
+
+@keyframes draw {
+  from {
+    mask-size: 100% 0;
+  }
+  to {
+    mask-size: 100% calc(100% + 25vh);
+  }
+}
+@keyframes depart {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+/* Against the clock, from the top right corner of the box to the bottom right one. The path
+   of a box starts after its top left curve. It stops 1px before the corner: there, the train
+   would turn. */
+@keyframes ride {
+  from {
+    offset-distance: calc(var(--reach) - var(--bend));
+    opacity: 0;
+  }
+  5%,
+  98% {
+    opacity: 1;
+  }
+  to {
+    offset-distance: calc(-50% - 0.5708 * var(--inner) + 1px);
+    opacity: 0;
+  }
+}
+@keyframes pulse {
+  50% {
+    scale: 1.4;
+  }
+}
+@keyframes enter {
+  from {
+    clip-path: inset(0 0 90% 100%);
+  }
+  50% {
+    clip-path: inset(0 0 85% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes enter-across {
+  from {
+    clip-path: inset(0 0 100% 90%);
+  }
+  25% {
+    clip-path: inset(0 0 0 90%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes enter-down {
+  from {
+    clip-path: inset(0 0 100% 80%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes rail {
+  from {
+    clip-path: inset(0 100% 100% 0);
+  }
+  35% {
+    clip-path: inset(0 95% -1rem 0);
+  }
+  to {
+    clip-path: inset(0 0 -1rem 0);
+  }
+}
+@keyframes shuttle {
+  from {
+    translate: 0 0;
+  }
+}
+@keyframes mark {
+  from {
+    background-color: transparent;
+  }
+}

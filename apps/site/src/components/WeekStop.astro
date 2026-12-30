@@ -1,0 +1,81 @@
+---
+import { copy } from '@/lib/copy'
+import { REPO } from '@/lib/links'
+import { day, failureRate, messageCost, percent, usd } from '@/lib/weeks'
+
+import type { Locale } from '@/lib/copy'
+import type { Week } from '@/lib/weeks'
+
+interface Props {
+  locale: Locale
+  week: Week
+  /** The newest one also shows the skills it used. */
+  newest?: boolean
+}
+
+const { locale, week, newest } = Astro.props
+const text = copy[locale]
+---
+
+<article class="track break-inside-avoid">
+  <span
+    class="station solid text-cobalt bg-current col-start-2 row-start-1 max-lg:hidden"
+    aria-hidden="true"
+  ></span>
+  <h3 class="col-span-full text-xl font-bold lg:col-span-1 lg:col-start-1 lg:row-start-1 lg:mr-6 lg:pt-7 lg:text-right lg:text-lg">
+    {text.weekOf}{' '}
+    <time class="inline-block lg:block" datetime={week.start}>
+      {day(week.start, locale, 'short')}
+    </time>
+  </h3>
+  <div class="col-span-full pt-2 pb-12 lg:col-start-3 lg:row-start-1 lg:pt-8 lg:pb-14 lg:pl-12">
+    {!newest && (
+      <p class="mb-2 text-lg font-medium">
+        {text.averages(
+          usd(messageCost(week), locale),
+          percent(failureRate(week), locale),
+        )}
+      </p>
+    )}
+    <p class:list={[newest ? 'text-lg font-medium' : 'text-soft']}>
+      {text.totals(week.sessions, week.messages, usd(week.cost_usd, locale))}
+    </p>
+    <div class:list={['mt-5 grid gap-8', newest && 'xl:grid-cols-2 xl:gap-12']}>
+      <section class="max-w-[50ch]">
+        <h4 class="font-bold">{text.changes}</h4>
+        <p class="mt-1">{week.summary?.[locale] ?? text.noChanges}</p>
+        {week.changes.length > 0 && (
+          <ul class="mt-1 text-sm" lang="en">
+            {week.changes.map((change) => (
+              <li>
+                <a
+                  class="inline-block py-1.5"
+                  href={`${REPO}/commit/${change.commit}`}
+                >
+                  {change.subject}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {newest && (
+        <section>
+          <h4 class="font-bold">{text.skills}</h4>
+          {week.skills.length ? (
+            <ul class="mt-1">
+              {week.skills.map((skill) => (
+                <li>
+                  <span lang="en">{skill.name}</span>{' '}
+                  <span class="text-soft">{text.uses(skill.sessions)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="mt-1">{text.noSkills}</p>
+          )}
+        </section>
+      )}
+    </div>
+  </div>
+</article>

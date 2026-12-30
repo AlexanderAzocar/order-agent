@@ -5,13 +5,18 @@ updates:
     schedule: { interval: weekly }
     groups:
       web: { patterns: ["*"] }
+  - package-ecosystem: npm
+    directory: /apps/site
+    schedule: { interval: weekly }
+    groups:
+      site: { patterns: ["*"] }
   - package-ecosystem: uv
     directory: /apps/api
     schedule: { interval: weekly }
     groups:
       api: { patterns: ["*"] }
   - package-ecosystem: github-actions
-    directories: [/, /.github/actions/setup-web]
+    directories: [/, /.github/actions/setup-pnpm]
     schedule: { interval: weekly }
     groups:
       actions: { patterns: ["*"] }

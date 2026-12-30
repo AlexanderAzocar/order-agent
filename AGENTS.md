@@ -7,6 +7,8 @@ sales orders in the distributor's ERP, and a person approves each one first.
   changing it.
 - **`apps/web`** (TypeScript, TanStack Start) only has screens. Read
   `apps/web/AGENTS.md` before changing it.
+- **`apps/site`** (Astro) is the public page that tells how this is built. Read
+  `apps/site/PRODUCT.md` and `apps/site/DESIGN.md` before changing it.
 
 ## Before you say it is done
 

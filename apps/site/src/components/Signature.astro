@@ -1,0 +1,39 @@
+---
+import CodeButton from '@/components/CodeButton.astro'
+import { copy } from '@/lib/copy'
+import { CONTACT } from '@/lib/links'
+
+import type { Locale } from '@/lib/copy'
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const text = copy[locale]
+---
+
+<footer class="overflow-x-clip pb-16 lg:pb-24">
+  <div class="track mx-auto max-w-[82rem] px-5 sm:px-8">
+    <div
+      class="seen col-span-full row-start-1 grid grid-cols-subgrid"
+      style="--seen-from: 15%"
+    >
+      <span
+        class="rail col-span-full row-start-1 lg:col-start-2 print:hidden"
+        aria-hidden="true"
+      >
+        <span class="shuttle max-lg:hidden"></span>
+      </span>
+      <p class="font-display col-span-full row-start-1 pb-6 text-[clamp(1.75rem,5vw,4.25rem)] leading-[1.08] font-extrabold tracking-[-0.03em] text-balance lg:col-start-3 lg:pt-12 lg:pb-11 lg:pl-12">
+        {text.powered} <span class="inline-block">{text.author}</span>
+      </p>
+    </div>
+    <div class="col-span-full mt-7 flex flex-wrap items-center gap-x-8 gap-y-3 lg:col-start-3 lg:mt-9 lg:pl-12">
+      <CodeButton label={text.code} />
+      <a class="inline-block py-3 font-medium" href={CONTACT}>
+        {text.contact}
+      </a>
+    </div>
+  </div>
+</footer>

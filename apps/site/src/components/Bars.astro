@@ -1,0 +1,49 @@
+---
+import { copy } from '@/lib/copy'
+import { day } from '@/lib/weeks'
+
+import type { Locale } from '@/lib/copy'
+import type { Week } from '@/lib/weeks'
+
+interface Props {
+  locale: Locale
+  title: string
+  about: string
+  weeks: Week[]
+  value: (week: Week) => number
+  format: (value: number, locale: Locale) => string
+}
+
+const { locale, title, about, weeks, value, format } = Astro.props
+const top = Math.max(...weeks.map(value)) || 1
+---
+
+<section class="break-inside-avoid">
+  <h3 class="text-xl font-bold">{title}</h3>
+  <p class="text-soft mt-1 max-w-[50ch] text-sm">{about}</p>
+  <ol class="mt-4 grid gap-2 text-sm tabular-nums">
+    {weeks.map((week) => (
+      <li class="grid grid-cols-[minmax(min-content,4.75rem)_1fr] items-center gap-3">
+        <span class="flex items-center justify-between">
+          <time class="text-soft" datetime={week.start}>
+            {day(week.start, locale, 'short')}
+          </time>
+          {week.changes.length > 0 && (
+            <span
+              class="changed solid"
+              role="img"
+              aria-label={copy[locale].changed}
+            />
+          )}
+        </span>
+        <span class="flex flex-wrap items-center gap-2 whitespace-nowrap">
+          <span
+            class="bg-cobalt solid h-3.5 min-w-px flex-none rounded-r-sm"
+            style={`width: calc(max(100% - 5rem, 50%) * ${value(week) / top})`}
+          />
+          {format(value(week), locale)}
+        </span>
+      </li>
+    ))}
+  </ol>
+</section>

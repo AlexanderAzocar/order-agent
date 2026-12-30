@@ -1,0 +1,42 @@
+---
+import { copy } from '@/lib/copy'
+
+import type { Locale } from '@/lib/copy'
+
+interface Props {
+  locale: Locale
+  versions: [string, string]
+  caught: [number, number]
+  of: number
+  limit?: string
+}
+
+const { locale, versions, caught, of, limit } = Astro.props
+const text = copy[locale]
+---
+
+<figure class="mt-5 max-w-[34rem] break-inside-avoid xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:mt-7">
+  <figcaption class="font-medium">{text.caught}</figcaption>
+  <dl class="mt-3 grid gap-3">
+    {versions.map((version, i) => (
+      <div class="seen grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">
+        <dt class="text-sm">{version}</dt>
+        <dd class="text-sm font-medium tabular-nums">
+          {text.outOf(caught[i]!, of)}
+        </dd>
+        <dd class="col-span-2 flex gap-[2px]" aria-hidden="true">
+          {Array.from({ length: of }, (_, place) => (
+            <span
+              class:list={[
+                'border-ink h-3 flex-1 rounded-[2px] border',
+                place < caught[i]! && 'bg-ink solid mark',
+              ]}
+              style={`--i: ${place}`}
+            />
+          ))}
+        </dd>
+      </div>
+    ))}
+  </dl>
+  {limit && <p class="text-soft mt-3 text-sm">{limit}</p>}
+</figure>

@@ -6,13 +6,14 @@ description: Find why a check, test, build or CI run fails in this repository an
 # Repair the build
 
 1. **See it fail.** Locally, run `make check`. For CI, `gh pr checks` and
-   `gh run view <id> --log-failed`. `make check` runs both apps at once, so each one can
-   have its own first error.
+   `gh run view <id> --log-failed`. `make check` runs the three apps at once, so each
+   one can have its own first error.
 2. **Repeat only that step** while you work on it:
 
    | CI job    | Run                                                                        |
    | --------- | -------------------------------------------------------------------------- |
    | `web`     | `make check-web`, and `pnpm audit --prod --audit-level=high` in `apps/web` |
+   | `site`    | `make check-site`, and the same `pnpm audit` in `apps/site`                |
    | `api`     | `make check-api`                                                           |
    | `e2e`     | `make e2e`                                                                 |
    | `images`  | `docker build apps/api` and `docker build apps/web`. CI also starts both   |

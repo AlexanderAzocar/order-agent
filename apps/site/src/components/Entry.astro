@@ -1,0 +1,43 @@
+---
+import { copy } from '@/lib/copy'
+import { steps } from '@/lib/steps'
+
+import type { Locale } from '@/lib/copy'
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+---
+
+{/* The start of the main line, and an index of what it goes through. */}
+<div class="entry max-lg:hidden print:hidden" aria-hidden="true">
+  <span></span>
+  <span></span>
+  <span></span>
+</div>
+<nav
+  class="absolute top-23 left-[calc(100%-var(--entry))] max-lg:hidden print:hidden"
+  aria-label={copy[locale].storyHeading}
+>
+  <ul class="grid gap-20" role="list">
+    {steps.map((step) => (
+      <li class="flex h-10 items-center gap-8">
+        <span
+          class:list={[
+            'solid -ml-2.5 size-(--station) rounded-full bg-current',
+            step.tone,
+          ]}
+          aria-hidden="true"
+        />
+        <a
+          class="font-display text-3xl font-extrabold tracking-tight underline-offset-6 xl:text-4xl"
+          href={`#${step.id}`}
+        >
+          {step.short}
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>

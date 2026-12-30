@@ -27,7 +27,7 @@ fix(api): keep the session when the password is wrong
 ```
 
 - Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`.
-- Scope: `web`, `api`, or none when it is neither or both.
+- Scope: `web`, `api`, `site`, or none when it is none of them or several.
 - The subject is an order in lower case, without a full stop, in 72 characters or fewer.
 - The body says why, when the diff does not.
 
@@ -71,5 +71,5 @@ These skills follow the rules above in both:
 | `repair-build`            | Finds why a check fails and fixes the cause          |
 | `audit-security`          | Looks for vulnerable dependencies and leaked secrets |
 
-When an agent gets something wrong while using one, add it to the *Gotchas* of that skill.
+When an agent gets something wrong while using one, add it to the _Gotchas_ of that skill.
 Leave out what it can already see in the code.
