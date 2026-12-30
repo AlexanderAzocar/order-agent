@@ -1,0 +1,105 @@
+---
+import Faults from '@/components/Faults.astro'
+import Quote from '@/components/Quote.astro'
+import { copy } from '@/lib/copy'
+import { day, weeks } from '@/lib/weeks'
+
+import type { Locale } from '@/lib/copy'
+import type { Step } from '@/lib/steps'
+
+interface Props {
+  locale: Locale
+  step: Step
+  /** Its row in the map. The lane leaves from the one before. */
+  row: number
+}
+
+const { locale, step, row } = Astro.props
+const text = copy[locale]
+const story = text.steps[step.id]
+const path =
+  `grid-row: ${row - 1} / ${row};` + (row === 3 ? '--from: 1.25rem' : '')
+// What is not done yet closes the page by itself.
+const Tag = step.date ? 'li' : 'section'
+const Heading = step.date || !weeks.length ? 'h3' : 'h2'
+---
+
+<Tag class="contents">
+  {step.date && (
+    <>
+      <span
+        class:list={['lane draw col-start-1 print:hidden', step.tone]}
+        style={path}
+        aria-hidden="true"
+      />
+      <span
+        class:list={['ride col-start-1 max-lg:hidden print:hidden', step.tone]}
+        style={path}
+        aria-hidden="true"
+      >
+        <span class="train" />
+      </span>
+    </>
+  )}
+  <span
+    class:list={[
+      'station col-start-2',
+      step.tone,
+      step.date ? 'solid pulse bg-current' : 'max-lg:hidden',
+    ]}
+    style={`grid-row: ${row}`}
+    aria-hidden="true"
+  ></span>
+  <div
+    id={step.id}
+    class:list={[
+      'pb-14 lg:col-start-3 lg:pb-20 lg:pl-12 print:pb-6',
+      step.date ? 'col-start-3 pl-5' : 'col-span-full',
+      !step.faults && 'print:break-inside-avoid',
+      step.faults &&
+        'xl:grid xl:grid-cols-2 xl:grid-rows-[auto_1fr] xl:gap-x-12',
+    ]}
+    style={`grid-row: ${row}`}
+  >
+    <div class="break-inside-avoid">
+      <p class="text-soft text-sm leading-6 lg:text-base">
+        {step.date ? (
+          <time datetime={step.date}>{day(step.date, locale)}</time>
+        ) : (
+          story.when
+        )}
+      </p>
+      <Heading class="text-xl leading-7 font-bold lg:text-3xl lg:leading-10">
+        {story.title}
+      </Heading>
+      <p class="mt-2 max-w-[50ch]">{story.body}</p>
+    </div>
+    {step.faults && story.versions && (
+      <Faults
+        locale={locale}
+        versions={story.versions}
+        limit={story.limit}
+        {...step.faults}
+      />
+    )}
+    <div>
+      {story.later && <p class="mt-6 max-w-[50ch] xl:mt-3">{story.later}</p>}
+      {step.links.length > 0 && (
+        <ul class="mt-2 flex flex-wrap gap-x-8 font-medium">
+          {step.links.map((href, i) => (
+            <li>
+              <a class="inline-block py-2.5" href={href}>
+                {story.links[i]}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+    {step.quote && (
+      <div class="mt-6 xl:col-start-2 xl:row-start-2 xl:mt-0 xl:self-end">
+        <Quote locale={locale} of={step.quote} />
+      </div>
+    )}
+  </div>
+</Tag>

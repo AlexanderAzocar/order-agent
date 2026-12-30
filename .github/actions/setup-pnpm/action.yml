@@ -1,0 +1,25 @@
+name: Setup pnpm
+description: Install pnpm, Node and the dependencies of one app.
+
+inputs:
+  app:
+    description: The folder of the app, such as apps/web.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+      with:
+        package_json_file: ${{ inputs.app }}/package.json
+
+    # apps/site needs a newer Node, and pnpm brings it.
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: apps/web/.nvmrc
+        cache: pnpm
+        cache-dependency-path: ${{ inputs.app }}/pnpm-lock.yaml
+
+    - shell: bash
+      working-directory: ${{ inputs.app }}
+      run: pnpm install --frozen-lockfile

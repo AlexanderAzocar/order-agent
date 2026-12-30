@@ -5,7 +5,7 @@ API_PORT ?= 8000
 WEB_PORT ?= 3000
 
 .DEFAULT_GOAL := help
-.PHONY: help setup install database dev dev-web dev-api openapi types fmt lint test check check-web check-api e2e
+.PHONY: help setup install database dev dev-web dev-api dev-site openapi types fmt lint test check check-web check-api check-site e2e
 
 help: ## List the commands
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 10
@@ -18,6 +18,7 @@ install: database
 	@test -f apps/api/.env || sed 's/:5434/:$(DB_PORT)/' apps/api/.env.example > apps/api/.env
 	@test -f apps/web/.env || cp apps/web/.env.example apps/web/.env
 	cd apps/web && pnpm install --frozen-lockfile
+	cd apps/site && pnpm install --frozen-lockfile
 	cd apps/api && uv sync --locked && uv run alembic upgrade head
 	cd apps/api && uv run python -m order_agent.seed
 
@@ -33,26 +34,32 @@ dev-web:
 dev-api:
 	cd apps/api && WEB_URL=http://localhost:$(WEB_PORT) uv run uvicorn order_agent.main:app --reload --reload-dir src --port $(API_PORT)
 
+dev-site: ## Run the public page with reload
+	cd apps/site && pnpm dev
+
 openapi:
 	cd apps/api && uv run python -c 'import json; from order_agent.main import app; print(json.dumps(app.openapi()))' > ../web/openapi.json
 
 types: openapi ## Regenerate the web's types after changing the API
 	cd apps/web && pnpm types
 
-fmt: ## Format both apps
+fmt: ## Format the three apps
 	cd apps/web && pnpm fmt
+	cd apps/site && pnpm fmt
 	cd apps/api && uv run ruff format .
 
-lint: ## Find mistakes and type errors in both apps
+lint: ## Find mistakes and type errors in the three apps
 	cd apps/web && pnpm lint && pnpm typecheck
+	cd apps/site && pnpm lint && pnpm typecheck
 	cd apps/api && uv run ruff check . && uv run mypy
 
-test: database ## Run the tests of both apps
+test: database ## Run the tests of the three apps
 	cd apps/web && pnpm test
+	cd apps/site && pnpm test
 	cd apps/api && uv run pytest
 
 check: database ## All of the above plus the build, without changing any file
-	@$(MAKE) --no-print-directory -j2 check-web check-api
+	@$(MAKE) --no-print-directory -j3 check-web check-api check-site
 
 check-web: openapi
 	@cd apps/web && pnpm types --check || { echo 'The API changed: run `make types`.'; exit 1; }
@@ -61,5 +68,8 @@ check-web: openapi
 check-api:
 	cd apps/api && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
 
-e2e: database ## Test both apps together in a real browser
+check-site:
+	cd apps/site && pnpm verify
+
+e2e: database ## Test the web and the API together in a real browser
 	cd apps/web && pnpm test:e2e

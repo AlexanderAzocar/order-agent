@@ -1,0 +1,44 @@
+---
+import '@/styles/global.css'
+
+import { getRelativeLocaleUrl } from 'astro:i18n'
+import { Font } from 'astro:assets'
+
+import { copy } from '@/lib/copy'
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <title>Page not found | Alexander Azocar</title>
+    <Font cssVariable="--red-hat-display" preload />
+    <Font cssVariable="--red-hat-text" preload />
+  </head>
+  <body>
+    <main class="mx-auto max-w-[82rem] px-5 py-16 text-lg sm:px-8 lg:py-24">
+      <p class="font-display mb-10 font-extrabold">
+        {copy.en.author}, <span class="font-normal">{copy.en.role}</span>
+      </p>
+      <h1 class="text-4xl font-extrabold tracking-tight lg:text-6xl">
+        This page does not exist.
+        <span class="block" lang="es">
+          Esta página no existe.
+        </span>
+      </h1>
+      <p class="mt-4">
+        <a class="inline-block py-2" href={getRelativeLocaleUrl('en')}>
+          Go to the page in English
+        </a>
+      </p>
+      <p lang="es">
+        <a class="inline-block py-2" href={getRelativeLocaleUrl('es')}>
+          Ir a la página en español
+        </a>
+      </p>
+    </main>
+  </body>
+</html>

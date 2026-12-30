@@ -9,6 +9,7 @@ description: Check this repository for vulnerable dependencies and leaked secret
 
    ```bash
    (cd apps/web && pnpm audit --prod --audit-level=high)   # CI requires it
+   (cd apps/site && pnpm audit --prod --audit-level=high)  # the same for the page
    (cd apps/web && pnpm audit)                             # also development tools
    (cd apps/api && uv audit --locked)
    gitleaks git . --redact                                 # CI requires it
@@ -23,7 +24,7 @@ description: Check this repository for vulnerable dependencies and leaked secret
    1. Update the package that brings it: `pnpm update <package>`, or
       `uv lock --upgrade-package <package>` and `uv sync`.
    2. If its owner has not updated yet, add an entry to `pnpm.overrides` in
-      `apps/web/package.json`, and say when it can go.
+      the `package.json` of that app, and say when it can go.
    3. A new major version: read its changelog and ask first.
 4. **A leaked secret is already lost.** Ask the user to revoke it now. Deleting the
    line does not help, because git keeps it. Never print the value. One that is only in an

@@ -8,10 +8,11 @@ registered.
 > **Status: foundations.** Sign-in, invitations and roles work. The agent and the ERP
 > adapters are not built yet.
 
-| App                    | Stack                                     | Role                                                  |
-| ---------------------- | ----------------------------------------- | ----------------------------------------------------- |
-| [`apps/api`](apps/api) | Python 3.14, FastAPI, SQLAlchemy, Alembic | Everything that is not a screen: users, orders, agent |
-| [`apps/web`](apps/web) | TypeScript, TanStack Start, Tailwind      | The panel where a person reviews and approves         |
+| App                      | Stack                                     | Role                                                  |
+| ------------------------ | ----------------------------------------- | ----------------------------------------------------- |
+| [`apps/api`](apps/api)   | Python 3.14, FastAPI, SQLAlchemy, Alembic | Everything that is not a screen: users, orders, agent |
+| [`apps/web`](apps/web)   | TypeScript, TanStack Start, Tailwind      | The panel where a person reviews and approves         |
+| [`apps/site`](apps/site) | Astro, Tailwind                           | The public page that tells how this is built          |
 
 ```mermaid
 flowchart LR
@@ -32,6 +33,14 @@ Postgres. Each ERP will be an adapter behind the same contract, so changing syst
 means writing an adapter, not touching the order rules. The first two will be Odoo and a
 local one, which keeps the orders in this project's own database so anyone can try it
 without an ERP. The folders and their rules are in [`apps/api/AGENTS.md`](apps/api/AGENTS.md).
+
+## How it is built
+
+Coding agents such as Claude Code and Codex build this project, inside the architecture and
+the limits that its author defines. Their instructions and skills are in
+[`AGENTS.md`](AGENTS.md) and [`.agents/skills`](.agents/skills), and they are measured when
+they change. [`apps/site`](apps/site) is a page that tells how they grew. It is
+not published yet: `make dev-site` opens it.
 
 ## Run it
 

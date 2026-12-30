@@ -1,0 +1,30 @@
+---
+import { getRelativeLocaleUrl } from 'astro:i18n'
+
+import { copy, locales } from '@/lib/copy'
+
+import type { Locale } from '@/lib/copy'
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+---
+
+<nav
+  class="sm:row-span-2 sm:row-start-1 border-hairline print:hidden flex flex-wrap rounded-3xl border-2 p-0.5 text-sm font-medium"
+  aria-label="Language / Idioma"
+>
+  {locales.map((other) => (
+    <a
+      class="aria-[current]:bg-ink forced-colors:aria-[current]:underline aria-[current]:text-ground rounded-full px-3.5 py-2 no-underline max-lg:py-3"
+      href={getRelativeLocaleUrl(other)}
+      lang={other}
+      hreflang={other}
+      aria-current={other === locale ? 'page' : undefined}
+    >
+      {copy[other].name}
+    </a>
+  ))}
+</nav>

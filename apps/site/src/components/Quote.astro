@@ -1,0 +1,29 @@
+---
+import { copy } from '@/lib/copy'
+import { quotes } from '@/lib/links'
+
+import type { Locale } from '@/lib/copy'
+
+interface Props {
+  locale: Locale
+  of: keyof typeof quotes
+}
+
+const { locale, of } = Astro.props
+const text = copy[locale]
+---
+
+<figure>
+  <blockquote class="font-display max-w-[42ch] text-lg leading-snug font-medium text-balance">
+    {text.quotes[of]}
+  </blockquote>
+  <figcaption class="text-soft mt-2 text-sm">
+    {quotes[of].author},{' '}
+    <cite class="not-italic">
+      <a class="-my-1.5 inline-block py-1.5" href={quotes[of].href} lang="en">
+        {quotes[of].title}
+      </a>
+    </cite>
+    {text.translated}
+  </figcaption>
+</figure>
